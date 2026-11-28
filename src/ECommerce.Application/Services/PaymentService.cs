@@ -1,3 +1,5 @@
+using ECommerce.Application.Interfaces.Notifications;
+using ECommerce.Application.Helpers;
 using AutoMapper;
 using ECommerce.Application.Common;
 using ECommerce.Application.DTO.Payment;
@@ -24,17 +26,20 @@ public class PaymentService : IPaymentService
     private readonly IMapper _mapper;
     private readonly IValidator<CreateCheckoutSessionDTO> _createCheckoutValidator;
     private readonly IPaymentGatewayService _paymentGatewayService;
+    private readonly INotificationEventService? _notifications;
 
     public PaymentService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         IValidator<CreateCheckoutSessionDTO> createCheckoutValidator,
-        IPaymentGatewayService paymentGatewayService)
+        IPaymentGatewayService paymentGatewayService,
+        INotificationEventService? notifications = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _createCheckoutValidator = createCheckoutValidator;
         _paymentGatewayService = paymentGatewayService;
+        _notifications = notifications;
     }
 
     public async Task<CreateCheckoutSessionResponseDTO> CreateCheckoutSessionAsync(Guid orderId, string userId, CancellationToken cancellationToken = default)
@@ -211,6 +216,24 @@ public class PaymentService : IPaymentService
         {
             return;
         }
+
+        // Only after the payment update was saved, and never for a duplicate event.
+        // A paid-but-cancelled order is a manual review case, so no customer message.
+        var finalStatus = nextStatus.Value;
+        if (!manualReview && finalStatus is PaymentStatus.Paid or PaymentStatus.Failed or PaymentStatus.Expired)
+        {
+            await BestEffortNotifier.TryAsync(_notifications, async n =>
+            {
+                var notifiedOrder = order
+                    ?? await _unitOfWork.GetRepository<Order, Guid>().GetByIdAsync(payment.OrderId, cancellationToken);
+                if (notifiedOrder is null) return;
+
+                if (finalStatus == PaymentStatus.Paid)
+                    await n.NotifyPaymentSucceededAsync(payment.UserId, notifiedOrder.OrderNumber, payment.Amount);
+                else
+                    await n.NotifyPaymentFailedAsync(payment.UserId, notifiedOrder.OrderNumber, finalStatus == PaymentStatus.Expired);
+            });
+        }
     }
 
     private async Task<Order> GetOwnedOrderAsync(Guid orderId, string userId, CancellationToken cancellationToken)
@@ -253,7 +276,7 @@ public class PaymentService : IPaymentService
         if (amountInMinorUnits <= 0)
             throw new BadRequestException("This checkout requires a positive order total.");
 
-        return new Payment
+        var payment = new Payment
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow,
@@ -269,6 +292,14 @@ public class PaymentService : IPaymentService
             PaidAt = null,
             StripeCheckoutSessionStatus = "open"
         };
+        payment.StatusHistories.Add(new PaymentStatusHistory
+        {
+            PaymentStatus = PaymentStatus.Pending,
+            Source = "Customer",
+            CreatedBy = userId,
+            Reason = "Checkout started"
+        });
+        return payment;
     }
 
     private static bool IsReusableCheckoutSession(Payment payment)
@@ -385,6 +416,14 @@ public class PaymentService : IPaymentService
     private void ApplyPaymentUpdate(Payment payment, StripeWebhookEventDTO stripeEvent, PaymentStatus nextStatus, DateTime now)
     {
         payment.Status = nextStatus;
+        payment.StatusHistories.Add(new PaymentStatusHistory
+        {
+            PaymentStatus = nextStatus,
+            Source = "Stripe",
+            Reason = stripeEvent.EventType,
+            CreatedAt = now,
+            UpdatedAt = now
+        });
         payment.PaymentGateway = StripeProviderName;
         payment.StripeCheckoutSessionId = stripeEvent.CheckoutSessionId ?? payment.StripeCheckoutSessionId;
         payment.StripePaymentIntentId = stripeEvent.PaymentIntentId ?? payment.StripePaymentIntentId;
@@ -425,6 +464,8 @@ public class PaymentService : IPaymentService
         order.OrderStatusHistories.Add(new OrderStatusHistory
         {
             OrderStatus = OrderStatus.Confirmed,
+            Source = "Stripe",
+            Reason = "Payment confirmed",
             CreatedAt = now,
             UpdatedAt = now
         });

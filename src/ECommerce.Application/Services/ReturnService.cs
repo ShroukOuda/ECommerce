@@ -1,3 +1,5 @@
+using ECommerce.Application.Interfaces.Notifications;
+using ECommerce.Application.Helpers;
 using AutoMapper;
 using FluentValidation;
 using ECommerce.Application.DTO.Return;
@@ -18,12 +20,15 @@ public class ReturnService : IReturnService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly IValidator<CreateReturnRequestDTO> _createValidator;
+    private readonly INotificationEventService? _notifications;
 
     public ReturnService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        IValidator<CreateReturnRequestDTO> createValidator)
+        IValidator<CreateReturnRequestDTO> createValidator,
+        INotificationEventService? notifications = null)
     {
+        _notifications = notifications;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _createValidator = createValidator;
@@ -215,6 +220,9 @@ public class ReturnService : IReturnService
 
         await _unitOfWork.SaveChangesAsync();
 
+        await BestEffortNotifier.TryAsync(_notifications,
+            n => n.NotifyReturnRequestedAsync(userId, returnRequest.ReturnNumber));
+
         return _mapper.Map<ReturnDetailsResponseDTO>(
             returnRequest);
     }
@@ -309,6 +317,9 @@ public class ReturnService : IReturnService
 
         await SaveReturnAsync(returnRequest);
 
+        await BestEffortNotifier.TryAsync(_notifications,
+            n => n.NotifyReturnApprovedAsync(returnRequest.UserId, returnRequest.ReturnNumber));
+
         return _mapper.Map<AdminReturnDetailsResponseDTO>(
             returnRequest);
     }
@@ -341,6 +352,9 @@ public class ReturnService : IReturnService
             adminId);
 
         await SaveReturnAsync(returnRequest);
+
+        await BestEffortNotifier.TryAsync(_notifications,
+            n => n.NotifyReturnRejectedAsync(returnRequest.UserId, returnRequest.ReturnNumber, returnRequest.RejectionReason));
 
         return _mapper.Map<AdminReturnDetailsResponseDTO>(
             returnRequest);
@@ -441,6 +455,9 @@ public class ReturnService : IReturnService
             adminId);
 
         await SaveReturnAsync(returnRequest);
+
+        await BestEffortNotifier.TryAsync(_notifications,
+            n => n.NotifyRefundProcessedAsync(returnRequest.UserId, returnRequest.ReturnNumber, returnRequest.RefundAmount));
 
         return _mapper.Map<AdminReturnDetailsResponseDTO>(
             returnRequest);

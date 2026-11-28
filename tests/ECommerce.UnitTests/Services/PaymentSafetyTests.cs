@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using ECommerce.Application.DTO.Payment;
 using ECommerce.Application.Specifications.Payments;
 using ECommerce.Domain.Entities.Orders;
@@ -35,6 +36,7 @@ public partial class PaymentServiceTests
         payment.Status.Should().Be(PaymentStatus.Processing);
         order.OrderStatus.Should().Be(OrderStatus.Pending);
         order.OrderStatusHistories.Should().BeEmpty();
+        payment.StatusHistories.Should().ContainSingle().Which.PaymentStatus.Should().Be(PaymentStatus.Processing);
     }
 
     [Theory]
@@ -47,7 +49,32 @@ public partial class PaymentServiceTests
         await _paymentService.HandleStripeWebhookAsync("payload", "signature");
         payment.Status.Should().Be(PaymentStatus.Paid);
         order.OrderStatus.Should().Be(OrderStatus.Confirmed);
-        order.OrderStatusHistories.Should().ContainSingle();
+        var orderHistory = order.OrderStatusHistories.Should().ContainSingle().Subject;
+        orderHistory.Source.Should().Be("Stripe");
+        payment.StatusHistories.Should().ContainSingle().Which.PaymentStatus.Should().Be(PaymentStatus.Paid);
+        payment.StatusHistories.Single().Source.Should().Be("Stripe");
+        // The repeat event is ignored, so the customer hears about the payment once.
+        _notificationsMock.Verify(n => n.NotifyPaymentSucceededAsync("owner", order.OrderNumber, 12.34m, null), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("checkout.session.async_payment_failed", false)]
+    [InlineData("checkout.session.expired", true)]
+    public async Task FailedOrExpiredSession_TellsCustomerNoPaymentWasTaken(string type, bool expired)
+    {
+        var (_, order, _) = ArrangeWebhook(type, "unpaid");
+        await _paymentService.HandleStripeWebhookAsync("payload", "signature");
+        _notificationsMock.Verify(n => n.NotifyPaymentFailedAsync("owner", order.OrderNumber, expired, null), Times.Once);
+        _notificationsMock.Verify(n => n.NotifyPaymentSucceededAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task LateMoneyOnCancelledOrder_SendsNoCustomerNotification()
+    {
+        var (_, order, _) = ArrangeWebhook("checkout.session.completed");
+        order.OrderStatus = OrderStatus.Cancelled;
+        await _paymentService.HandleStripeWebhookAsync("payload", "signature");
+        _notificationsMock.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -100,9 +127,11 @@ public partial class PaymentServiceTests
     [Fact]
     public async Task DuplicateEvent_IsAcknowledgedWithoutWriting()
     {
-        ArrangeWebhook("checkout.session.completed");
+        var (payment, order, _) = ArrangeWebhook("checkout.session.completed");
         _stripeEventRepositoryMock.Setup(x => x.ExistsAsync(It.IsAny<StripeWebhookEventByEventIdSpecification>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         await _paymentService.HandleStripeWebhookAsync("payload", "signature");
+        payment.StatusHistories.Should().BeEmpty();
+        order.OrderStatusHistories.Should().BeEmpty();
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 

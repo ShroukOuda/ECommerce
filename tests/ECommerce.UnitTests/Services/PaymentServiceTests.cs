@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using AutoMapper;
 using ECommerce.Application.DTO.Payment;
 using ECommerce.Application.Interfaces.Services;
@@ -26,6 +27,7 @@ public partial class PaymentServiceTests
     private readonly Mock<IGenericRepository<Payment, Guid>> _paymentRepositoryMock = new();
     private readonly Mock<IGenericRepository<StripeWebhookEvent, Guid>> _stripeEventRepositoryMock = new();
     private readonly IPaymentService _paymentService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
 
     public PaymentServiceTests()
     {
@@ -37,7 +39,8 @@ public partial class PaymentServiceTests
             _unitOfWorkMock.Object,
             _mapperMock.Object,
             _validatorMock.Object,
-            _paymentGatewayMock.Object);
+            _paymentGatewayMock.Object,
+            _notificationsMock.Object);
     }
 
     [Fact]
@@ -147,7 +150,9 @@ public partial class PaymentServiceTests
         var result = await _paymentService.CreateCheckoutSessionAsync(order.Id, order.UserId);
 
         result.CheckoutSessionId.Should().Be("cs_test_123");
-        _paymentRepositoryMock.Verify(r => r.AddAsync(It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Once);
+        _paymentRepositoryMock.Verify(r => r.AddAsync(It.Is<Payment>(p => p.StatusHistories.Count == 1
+            && p.StatusHistories.Single().PaymentStatus == PaymentStatus.Pending
+            && p.StatusHistories.Single().CreatedBy == order.UserId), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

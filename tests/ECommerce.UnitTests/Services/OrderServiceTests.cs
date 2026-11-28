@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using AutoMapper;
 using ECommerce.Application.Interfaces.Services;
 using ECommerce.Application.DTO.Coupon;
@@ -33,6 +34,7 @@ public class OrderServiceTests
     private readonly Mock<IValidator<CreateOrderDTO>> _createValidatorMock;
     private readonly Mock<ICouponService> _couponServiceMock;
     private readonly IOrderService _orderService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
     private readonly Mock<ICheckoutCurrencyProvider> _currencyProviderMock;
 
     public OrderServiceTests()
@@ -48,7 +50,8 @@ public class OrderServiceTests
             _mapperMock.Object,
             _createValidatorMock.Object,
             _couponServiceMock.Object,
-            _currencyProviderMock.Object);
+            _currencyProviderMock.Object,
+            _notificationsMock.Object);
 
         _unitOfWorkMock.Setup(u => u.GetRepository<ECommerce.Domain.Entities.Users.Address, Guid>().GetByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync((Guid id) => new ECommerce.Domain.Entities.Users.Address { Id = id, UserId = "user1" });
@@ -67,6 +70,9 @@ public class OrderServiceTests
         _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>()
                 .GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>()))
             .ReturnsAsync(DefaultCoupon());
+        _unitOfWorkMock.Setup(u => u.GetRepository<CouponUsage, Guid>()
+                .GetAllAsync(It.IsAny<CouponUsagesByOrderSpecification>()))
+            .ReturnsAsync(new List<CouponUsage>());
     }
 
     internal static Cart DefaultCart() => new()
@@ -110,13 +116,14 @@ public class OrderServiceTests
     internal static Coupon DefaultCoupon() => new()
     {
         Id = TestGuid.FromInt(20),
-        Code = "SAVE10"
+        Code = "SAVE10",
+        DiscountType = ECommerce.Domain.Enums.Coupon.DiscountType.Fixed,
+        DiscountValue = 20m
     };
 
     internal static CreateOrderDTO DefaultCreateDto() => new()
     {
         CartId = TestGuid.FromInt(100),
-        Currency = "USD",
         ShippingAddressId = TestGuid.FromInt(50),
         BillingAddressId = TestGuid.FromInt(50)
     };
@@ -159,13 +166,12 @@ public class OrderServiceTests
     }
 
     [Theory]
-    [InlineData("EUR", "USD")]
-    [InlineData("", "EGP")]
-    [InlineData("USD", "EUR")]
-    public async Task CreateOrderAsync_WithValidData_ShouldCreatePricedOrderFromCartAndConsumeIt(string clientCurrency, string serverCurrency)
+    [InlineData("USD")]
+    [InlineData("EGP")]
+    [InlineData("EUR")]
+    public async Task CreateOrderAsync_WithValidData_ShouldCreatePricedOrderFromCartAndConsumeIt(string serverCurrency)
     {
         var dto = DefaultCreateDto();
-        dto.Currency = clientCurrency;
         _currencyProviderMock.SetupGet(x => x.Currency).Returns(serverCurrency);
         var cart = DefaultCart();
         var variant = DefaultVariant();
@@ -215,6 +221,23 @@ public class OrderServiceTests
         cart.Status.Should().Be(CartStatus.Converted);
         _unitOfWorkMock.Verify(u => u.GetRepository<Cart, Guid>().Update(cart), Times.Once);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(), Times.Once);
+        _notificationsMock.Verify(n => n.NotifyOrderPlacedAsync("user1", captured.OrderNumber, 200m, null), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_WhenNotificationFails_StillCreatesOrder()
+    {
+        var dto = DefaultCreateDto();
+        _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResult());
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+        _mapperMock.Setup(m => m.Map<GetOrderDTO>(It.IsAny<Order>())).Returns(new GetOrderDTO { Id = TestGuid.FromInt(1) });
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().AddAsync(It.IsAny<Order>())).Returns(Task.CompletedTask);
+        _notificationsMock.Setup(n => n.NotifyOrderPlacedAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string?>()))
+            .ThrowsAsync(new InvalidOperationException("notification store down"));
+
+        var result = await _orderService.CreateOrderAsync("user1", dto);
+
+        result.Id.Should().Be(TestGuid.FromInt(1));
     }
 
     [Fact]
@@ -265,7 +288,7 @@ public class OrderServiceTests
         _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>()
                 .GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>()))
             .ReturnsAsync(coupon);
-        _couponServiceMock.Setup(c => c.ValidateCouponAsync("user1", It.IsAny<ValidateCouponDTO>()))
+        _couponServiceMock.Setup(c => c.ValidateCouponForSubtotalAsync("user1", It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>()))
             .ReturnsAsync(new CouponResultDTO { Code = "SAVE10", DiscountAmount = 20m });
         _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
@@ -290,6 +313,85 @@ public class OrderServiceTests
         usage.UserId.Should().Be("user1");
         usage.DiscountAmount.Should().Be(20m);
         coupon.UsedCount.Should().Be(1);
+        captured.DiscountAmount.Should().Be(20m);
+        captured.CouponCode.Should().Be(coupon.Code);
+        captured.OrderStatusHistories.Should().ContainSingle().Which.Source.Should().Be("Customer");
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_WhenCartSnapshotDiscountIsStale_ShouldRecomputeOnOrderSubtotal()
+    {
+        var dto = DefaultCreateDto();
+        var cart = DefaultCart();
+        cart.DiscountAmount = 999m;
+        cart.CouponCode = "SAVE10";
+        var coupon = DefaultCoupon();
+        coupon.DiscountType = ECommerce.Domain.Enums.Coupon.DiscountType.Percentage;
+        coupon.DiscountValue = 10m;
+
+        _unitOfWorkMock.Setup(u => u.GetRepository<Cart, Guid>()
+                .GetFirstOrDefaultAsync(It.IsAny<CartDetailsSpecification>()))
+            .ReturnsAsync(cart);
+        _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>()
+                .GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>()))
+            .ReturnsAsync(coupon);
+        _couponServiceMock.Setup(c => c.ValidateCouponForSubtotalAsync("user1", It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>()))
+            .ReturnsAsync((string u, Guid c, string code, decimal sub) => new CouponResultDTO { Code = "SAVE10", Subtotal = sub, DiscountAmount = sub * 0.1m });
+        _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+        _mapperMock.Setup(m => m.Map<GetOrderDTO>(It.IsAny<Order>())).Returns(new GetOrderDTO());
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+
+        Order? captured = null;
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().AddAsync(It.IsAny<Order>()))
+            .Callback<Order>(o => captured = o)
+            .Returns(Task.CompletedTask);
+        CouponUsage? usage = null;
+        _unitOfWorkMock.Setup(u => u.GetRepository<CouponUsage, Guid>().AddAsync(It.IsAny<CouponUsage>()))
+            .Callback<CouponUsage>(u => usage = u)
+            .Returns(Task.CompletedTask);
+
+        await _orderService.CreateOrderAsync("user1", dto);
+
+        captured!.DiscountAmount.Should().Be(20m);
+        captured.TotalAmount.Should().Be(180m);
+        usage!.DiscountAmount.Should().Be(20m);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_WhenOrderSubtotalBelowCouponMinimum_ShouldRejectCheckout()
+    {
+        var dto = DefaultCreateDto();
+        var cart = DefaultCart();
+        cart.DiscountAmount = 20m;
+        cart.CouponCode = "SAVE10";
+        var coupon = DefaultCoupon();
+
+        _unitOfWorkMock.Setup(u => u.GetRepository<Cart, Guid>()
+                .GetFirstOrDefaultAsync(It.IsAny<CartDetailsSpecification>()))
+            .ReturnsAsync(cart);
+        _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>()
+                .GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>()))
+            .ReturnsAsync(coupon);
+        _couponServiceMock.Setup(c => c.ValidateCouponForSubtotalAsync("user1", It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>()))
+            .ThrowsAsync(new ECommerce.Domain.Exceptions.BusinessRuleException("Minimum purchase amount is 500."));
+        _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+        _mapperMock.Setup(m => m.Map<GetOrderDTO>(It.IsAny<Order>())).Returns(new GetOrderDTO());
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+
+        Order? captured = null;
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().AddAsync(It.IsAny<Order>()))
+            .Callback<Order>(o => captured = o)
+            .Returns(Task.CompletedTask);
+        CouponUsage? usage = null;
+        _unitOfWorkMock.Setup(u => u.GetRepository<CouponUsage, Guid>().AddAsync(It.IsAny<CouponUsage>()))
+            .Callback<CouponUsage>(u => usage = u)
+            .Returns(Task.CompletedTask);
+
+        var act = () => _orderService.CreateOrderAsync("user1", dto);
+
+        await act.Should().ThrowAsync<ECommerce.Domain.Exceptions.BusinessRuleException>();
     }
 
     [Fact]
@@ -303,7 +405,12 @@ public class OrderServiceTests
         _unitOfWorkMock.Setup(u => u.GetRepository<Cart, Guid>()
                 .GetFirstOrDefaultAsync(It.IsAny<CartDetailsSpecification>()))
             .ReturnsAsync(cart);
-        _couponServiceMock.Setup(c => c.ValidateCouponAsync("user1", It.IsAny<ValidateCouponDTO>()))
+        var bigCoupon = DefaultCoupon();
+        bigCoupon.DiscountValue = 999m;
+        _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>()
+                .GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>()))
+            .ReturnsAsync(bigCoupon);
+        _couponServiceMock.Setup(c => c.ValidateCouponForSubtotalAsync("user1", It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>()))
             .ReturnsAsync(new CouponResultDTO { Code = "SAVE10", DiscountAmount = 999m });
         _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
@@ -357,7 +464,7 @@ public class OrderServiceTests
         _unitOfWorkMock.Setup(u => u.GetRepository<Cart, Guid>()
                 .GetFirstOrDefaultAsync(It.IsAny<CartDetailsSpecification>()))
             .ReturnsAsync(cart);
-        _couponServiceMock.Setup(c => c.ValidateCouponAsync("user1", It.IsAny<ValidateCouponDTO>()))
+        _couponServiceMock.Setup(c => c.ValidateCouponForSubtotalAsync("user1", It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>()))
             .ReturnsAsync(new CouponResultDTO { Code = "GONE", DiscountAmount = 20m });
         _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>()
                 .GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>()))
@@ -382,7 +489,7 @@ public class OrderServiceTests
         _unitOfWorkMock.Setup(u => u.GetRepository<Cart, Guid>()
                 .GetFirstOrDefaultAsync(It.IsAny<CartDetailsSpecification>()))
             .ReturnsAsync(cart);
-        _couponServiceMock.Setup(c => c.ValidateCouponAsync("user1", It.IsAny<ValidateCouponDTO>()))
+        _couponServiceMock.Setup(c => c.ValidateCouponForSubtotalAsync("user1", It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>()))
             .ThrowsAsync(new InvalidOperationException("This coupon has expired."));
         _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
@@ -623,10 +730,10 @@ public class OrderServiceTests
     [Fact]
     public async Task CreateOrderAsync_WithInvalidData_ShouldThrowValidationException()
     {
-        var dto = new CreateOrderDTO { Currency = "" };
+        var dto = new CreateOrderDTO();
 
         _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult(new[] { new ValidationFailure("Currency", "required") }));
+            .ReturnsAsync(new ValidationResult(new[] { new ValidationFailure("CartId", "required") }));
 
         var act = () => _orderService.CreateOrderAsync("user1", dto);
 
@@ -664,6 +771,7 @@ public class OrderServiceTests
         variant.StockQuantity.Should().Be(10);
         _unitOfWorkMock.Verify(u => u.GetRepository<ProductVariant, Guid>().Update(variant), Times.Once);
         _unitOfWorkMock.Verify(u => u.GetRepository<Order, Guid>().Update(order), Times.Once);
+        _notificationsMock.Verify(n => n.NotifyOrderCancelledAsync("user1", order.OrderNumber, null), Times.Once);
     }
 
     [Fact]
@@ -739,19 +847,74 @@ public class OrderServiceTests
     [Fact]
     public async Task UpdateOrderStatusAsync_WhenOrderExists_ShouldUpdateStatusAndAddHistory()
     {
-        var dto = new UpdateOrderStatusDTO { OrderStatus = "Shipped" };
+        var dto = new UpdateOrderStatusDTO { OrderStatus = "OnHold", Reason = "Customer asked to wait" };
         var order = new Order { Id = TestGuid.FromInt(1), OrderStatus = OrderStatus.Processing };
 
         _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().GetFirstOrDefaultAsync(It.IsAny<OrderDetailsSpecification>()))
             .ReturnsAsync(order);
         _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
-        await _orderService.UpdateOrderStatusAsync(TestGuid.FromInt(1), dto);
+        await _orderService.UpdateOrderStatusAsync(TestGuid.FromInt(1), dto, "admin-1");
 
-        order.OrderStatus.Should().Be(OrderStatus.Shipped);
-        order.OrderStatusHistories.Should().ContainSingle()
-            .Which.OrderStatus.Should().Be(OrderStatus.Shipped);
+        order.OrderStatus.Should().Be(OrderStatus.OnHold);
+        var history = order.OrderStatusHistories.Should().ContainSingle().Subject;
+        history.OrderStatus.Should().Be(OrderStatus.OnHold);
+        history.Source.Should().Be("Admin");
+        history.CreatedBy.Should().Be("admin-1");
+        history.Reason.Should().Be("Customer asked to wait");
         _unitOfWorkMock.Verify(u => u.GetRepository<Order, Guid>().Update(order), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("Shipped")]
+    [InlineData("OutForDelivery")]
+    [InlineData("Delivered")]
+    [InlineData("PartiallyShipped")]
+    [InlineData("Refunded")]
+    public async Task UpdateOrderStatusAsync_ShippingOrMoneyStatusesCannotBeTypedOnTheOrder(string status)
+    {
+        var order = new Order { Id = TestGuid.FromInt(1), OrderStatus = OrderStatus.Processing };
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().GetFirstOrDefaultAsync(It.IsAny<OrderDetailsSpecification>()))
+            .ReturnsAsync(order);
+
+        var act = () => _orderService.UpdateOrderStatusAsync(TestGuid.FromInt(1), new UpdateOrderStatusDTO { OrderStatus = status });
+
+        await act.Should().ThrowAsync<ECommerce.Domain.Exceptions.BadRequestException>();
+        order.OrderStatusHistories.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateOrderStatusAsync_Cancel_WhenShipmentExists_IsRejected()
+    {
+        var order = new Order { Id = TestGuid.FromInt(1), OrderStatus = OrderStatus.Processing };
+        order.Shippings.Add(new ECommerce.Domain.Entities.Shippings.Shipping { Status = ECommerce.Domain.Enums.Shipping.ShippingStatus.InTransit });
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().GetFirstOrDefaultAsync(It.IsAny<OrderDetailsSpecification>()))
+            .ReturnsAsync(order);
+
+        var act = () => _orderService.UpdateOrderStatusAsync(TestGuid.FromInt(1), new UpdateOrderStatusDTO { OrderStatus = "Cancelled" });
+
+        await act.Should().ThrowAsync<ECommerce.Domain.Exceptions.ConflictException>();
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ReleasesCouponUsageAndCount()
+    {
+        var order = new Order { Id = TestGuid.FromInt(1), UserId = "user1", OrderStatus = OrderStatus.Pending };
+        var coupon = DefaultCoupon();
+        coupon.UsedCount = 3;
+        var usage = new CouponUsage { CouponId = coupon.Id, OrderId = order.Id, UserId = "user1", DiscountAmount = 5m };
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().GetFirstOrDefaultAsync(It.IsAny<OrderByUserSpecification>()))
+            .ReturnsAsync(order);
+        _unitOfWorkMock.Setup(u => u.GetRepository<CouponUsage, Guid>().GetAllAsync(It.IsAny<CouponUsagesByOrderSpecification>()))
+            .ReturnsAsync(new List<CouponUsage> { usage });
+        _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>().GetByIdAsync(coupon.Id)).ReturnsAsync(coupon);
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+
+        await _orderService.CancelOrderAsync(order.Id, "user1");
+
+        coupon.UsedCount.Should().Be(2);
+        _unitOfWorkMock.Verify(u => u.GetRepository<CouponUsage, Guid>().DeleteRange(It.Is<IEnumerable<CouponUsage>>(x => x.Contains(usage))), Times.Once);
+        order.OrderStatusHistories.Should().ContainSingle().Which.Source.Should().Be("Customer");
     }
 
     [Fact]

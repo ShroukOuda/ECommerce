@@ -18,5 +18,15 @@ public enum NotificationType
     OrderCancelled,
 
     // Promotions
-    Promotion
+    Promotion,
+
+    // Order flow (appended after Promotion so stored numeric values do not change)
+    PaymentSucceeded,
+    PaymentFailed,
+    ShipmentFailed,
+    CartCouponRemoved,
+    ReturnRequested,
+    ReturnApproved,
+    ReturnRejected,
+    RefundProcessed
 }

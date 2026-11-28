@@ -43,4 +43,45 @@ public class NotificationEventServiceTests
 
         _notificationServiceMock.Verify(n => n.CreateAsync(It.IsAny<CreateNotificationDTO>()), Times.Never);
     }
+
+    [Fact]
+    public async Task OrderFlowEvent_WithoutPreferenceRow_StillCreatesNotification()
+    {
+        _preferenceServiceMock.Setup(p => p.IsEnabledAsync("user-1", NotificationType.PaymentSucceeded, NotificationChannel.InApp))
+            .ThrowsAsync(new ECommerce.Domain.Exceptions.NotFoundException("no preference row"));
+        _notificationServiceMock.Setup(n => n.CreateAsync(It.IsAny<CreateNotificationDTO>())).ReturnsAsync(new NotificationDTO());
+
+        await _service.NotifyPaymentSucceededAsync("user-1", "ORD-1", 10m);
+
+        _notificationServiceMock.Verify(n => n.CreateAsync(It.Is<CreateNotificationDTO>(dto =>
+            dto.Type == NotificationType.PaymentSucceeded && dto.UserId == "user-1")), Times.Once);
+    }
+
+    [Fact]
+    public async Task OrderFlowEvent_WhenUserTurnedItOff_ShouldNotCreateNotification()
+    {
+        _preferenceServiceMock.Setup(p => p.IsEnabledAsync("user-1", NotificationType.OrderCancelled, NotificationChannel.InApp)).ReturnsAsync(false);
+
+        await _service.NotifyOrderCancelledAsync("user-1", "ORD-1");
+
+        _notificationServiceMock.Verify(n => n.CreateAsync(It.IsAny<CreateNotificationDTO>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SecurityAlert_WithoutPreferenceRow_StillFailsAsBefore()
+    {
+        _preferenceServiceMock.Setup(p => p.IsEnabledAsync("user-1", NotificationType.SecurityAlert, NotificationChannel.InApp))
+            .ThrowsAsync(new ECommerce.Domain.Exceptions.NotFoundException("no preference row"));
+
+        var act = () => _service.NotifySecurityAlertAsync("user-1");
+
+        await act.Should().ThrowAsync<ECommerce.Domain.Exceptions.NotFoundException>();
+    }
+
+    [Fact]
+    public void NewNotificationTypes_KeepExistingNumericValues()
+    {
+        ((int)NotificationType.Promotion).Should().Be(9);
+        ((int)NotificationType.PaymentSucceeded).Should().Be(10);
+    }
 }

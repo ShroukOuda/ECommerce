@@ -1,3 +1,5 @@
+using ECommerce.Application.Interfaces.Notifications;
+using ECommerce.Application.Helpers;
 using AutoMapper;
 using ECommerce.Application.Common;
 using ECommerce.Application.DTO.Payment;
@@ -24,17 +26,20 @@ public class PaymentService : IPaymentService
     private readonly IMapper _mapper;
     private readonly IValidator<CreateCheckoutSessionDTO> _createCheckoutValidator;
     private readonly IPaymentGatewayService _paymentGatewayService;
+    private readonly INotificationEventService? _notifications;
 
     public PaymentService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         IValidator<CreateCheckoutSessionDTO> createCheckoutValidator,
-        IPaymentGatewayService paymentGatewayService)
+        IPaymentGatewayService paymentGatewayService,
+        INotificationEventService? notifications = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _createCheckoutValidator = createCheckoutValidator;
         _paymentGatewayService = paymentGatewayService;
+        _notifications = notifications;
     }
 
     public async Task<CreateCheckoutSessionResponseDTO> CreateCheckoutSessionAsync(Guid orderId, string userId, CancellationToken cancellationToken = default)
@@ -210,6 +215,24 @@ public class PaymentService : IPaymentService
         catch (DbUpdateException ex) when (IsDuplicateStripeWebhookEvent(ex))
         {
             return;
+        }
+
+        // Only after the payment update was saved, and never for a duplicate event.
+        // A paid-but-cancelled order is a manual review case, so no customer message.
+        var finalStatus = nextStatus.Value;
+        if (!manualReview && finalStatus is PaymentStatus.Paid or PaymentStatus.Failed or PaymentStatus.Expired)
+        {
+            await BestEffortNotifier.TryAsync(_notifications, async n =>
+            {
+                var notifiedOrder = order
+                    ?? await _unitOfWork.GetRepository<Order, Guid>().GetByIdAsync(payment.OrderId, cancellationToken);
+                if (notifiedOrder is null) return;
+
+                if (finalStatus == PaymentStatus.Paid)
+                    await n.NotifyPaymentSucceededAsync(payment.UserId, notifiedOrder.OrderNumber, payment.Amount);
+                else
+                    await n.NotifyPaymentFailedAsync(payment.UserId, notifiedOrder.OrderNumber, finalStatus == PaymentStatus.Expired);
+            });
         }
     }
 

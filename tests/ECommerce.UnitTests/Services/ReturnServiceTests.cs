@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using AutoMapper;
 using ECommerce.Application.DTO.Return;
 using ECommerce.Application.Interfaces;
@@ -23,6 +24,7 @@ public class ReturnServiceTests
     private readonly Mock<IMapper> _mapperMock;
     private readonly Mock<IValidator<CreateReturnRequestDTO>> _createValidatorMock;
     private readonly IReturnService _returnService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
 
     public ReturnServiceTests()
     {
@@ -32,7 +34,8 @@ public class ReturnServiceTests
         _returnService = new ReturnService(
             _unitOfWorkMock.Object,
             _mapperMock.Object,
-            _createValidatorMock.Object);
+            _createValidatorMock.Object,
+            _notificationsMock.Object);
 
         // Default: no coupons on the order. Individual refund
         // tests override this setup.
@@ -605,12 +608,13 @@ public class ReturnServiceTests
     [Fact]
     public async Task ApproveReturnAsync_WhenRequested_ShouldApproveAndAddHistory()
     {
-        var returnRequest = new ReturnRequest { Id = TestGuid.FromInt(1), Status = ReturnStatus.Requested };
+        var returnRequest = new ReturnRequest { Id = TestGuid.FromInt(1), Status = ReturnStatus.Requested, UserId = "user1", ReturnNumber = "RET-1" };
 
         SetupGetReturn(returnRequest);
         _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
         await _returnService.ApproveReturnAsync(TestGuid.FromInt(1), "admin1");
+        _notificationsMock.Verify(n => n.NotifyReturnApprovedAsync("user1", "RET-1", null), Times.Once);
 
         returnRequest.Status.Should().Be(ReturnStatus.Approved);
         returnRequest.ReturnHistories.Should().ContainSingle()
@@ -646,13 +650,14 @@ public class ReturnServiceTests
     [Fact]
     public async Task RejectReturnAsync_WithReason_ShouldRejectAndStoreReason()
     {
-        var returnRequest = new ReturnRequest { Id = TestGuid.FromInt(1), Status = ReturnStatus.Requested };
+        var returnRequest = new ReturnRequest { Id = TestGuid.FromInt(1), Status = ReturnStatus.Requested, UserId = "user1", ReturnNumber = "RET-1" };
 
         SetupGetReturn(returnRequest);
         _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
         await _returnService.RejectReturnAsync(
             TestGuid.FromInt(1), "admin1", new RejectReturnRequestDTO { Reason = "Not eligible" });
+        _notificationsMock.Verify(n => n.NotifyReturnRejectedAsync("user1", "RET-1", "Not eligible", null), Times.Once);
 
         returnRequest.Status.Should().Be(ReturnStatus.Rejected);
         returnRequest.RejectionReason.Should().Be("Not eligible");
@@ -661,13 +666,14 @@ public class ReturnServiceTests
     [Fact]
     public async Task ProcessRefundAsync_WhenProcessing_ShouldRefundWithMethod()
     {
-        var returnRequest = new ReturnRequest { Id = TestGuid.FromInt(1), Status = ReturnStatus.Processing };
+        var returnRequest = new ReturnRequest { Id = TestGuid.FromInt(1), Status = ReturnStatus.Processing, UserId = "user1", ReturnNumber = "RET-1", RefundAmount = 50m };
 
         SetupGetReturn(returnRequest);
         _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
         await _returnService.ProcessRefundAsync(
             TestGuid.FromInt(1), "admin1", new ProcessRefundRequestDTO { RefundMethod = RefundMethod.OriginalPaymentMethod });
+        _notificationsMock.Verify(n => n.NotifyRefundProcessedAsync("user1", "RET-1", 50m, null), Times.Once);
 
         returnRequest.Status.Should().Be(ReturnStatus.Refunded);
         returnRequest.RefundMethod.Should().Be(RefundMethod.OriginalPaymentMethod);

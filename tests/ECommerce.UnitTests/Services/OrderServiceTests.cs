@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using AutoMapper;
 using ECommerce.Application.Interfaces.Services;
 using ECommerce.Application.DTO.Coupon;
@@ -33,6 +34,7 @@ public class OrderServiceTests
     private readonly Mock<IValidator<CreateOrderDTO>> _createValidatorMock;
     private readonly Mock<ICouponService> _couponServiceMock;
     private readonly IOrderService _orderService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
     private readonly Mock<ICheckoutCurrencyProvider> _currencyProviderMock;
 
     public OrderServiceTests()
@@ -48,7 +50,8 @@ public class OrderServiceTests
             _mapperMock.Object,
             _createValidatorMock.Object,
             _couponServiceMock.Object,
-            _currencyProviderMock.Object);
+            _currencyProviderMock.Object,
+            _notificationsMock.Object);
 
         _unitOfWorkMock.Setup(u => u.GetRepository<ECommerce.Domain.Entities.Users.Address, Guid>().GetByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync((Guid id) => new ECommerce.Domain.Entities.Users.Address { Id = id, UserId = "user1" });
@@ -218,6 +221,23 @@ public class OrderServiceTests
         cart.Status.Should().Be(CartStatus.Converted);
         _unitOfWorkMock.Verify(u => u.GetRepository<Cart, Guid>().Update(cart), Times.Once);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(), Times.Once);
+        _notificationsMock.Verify(n => n.NotifyOrderPlacedAsync("user1", captured.OrderNumber, 200m, null), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_WhenNotificationFails_StillCreatesOrder()
+    {
+        var dto = DefaultCreateDto();
+        _createValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResult());
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+        _mapperMock.Setup(m => m.Map<GetOrderDTO>(It.IsAny<Order>())).Returns(new GetOrderDTO { Id = TestGuid.FromInt(1) });
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().AddAsync(It.IsAny<Order>())).Returns(Task.CompletedTask);
+        _notificationsMock.Setup(n => n.NotifyOrderPlacedAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string?>()))
+            .ThrowsAsync(new InvalidOperationException("notification store down"));
+
+        var result = await _orderService.CreateOrderAsync("user1", dto);
+
+        result.Id.Should().Be(TestGuid.FromInt(1));
     }
 
     [Fact]
@@ -751,6 +771,7 @@ public class OrderServiceTests
         variant.StockQuantity.Should().Be(10);
         _unitOfWorkMock.Verify(u => u.GetRepository<ProductVariant, Guid>().Update(variant), Times.Once);
         _unitOfWorkMock.Verify(u => u.GetRepository<Order, Guid>().Update(order), Times.Once);
+        _notificationsMock.Verify(n => n.NotifyOrderCancelledAsync("user1", order.OrderNumber, null), Times.Once);
     }
 
     [Fact]

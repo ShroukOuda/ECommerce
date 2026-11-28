@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using ECommerce.Application.Specifications.Coupons;
 using ECommerce.Domain.Entities.Coupons;
 using AutoMapper;
@@ -24,6 +25,7 @@ public class CartServiceTests
     private readonly Mock<IMapper> _mapperMock;
     private readonly Mock<IValidator<AddCartItemDTO>> _addItemValidatorMock;
     private readonly ICartService _cartService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
 
     public CartServiceTests()
     {
@@ -35,7 +37,8 @@ public class CartServiceTests
         _cartService = new CartService(
             _unitOfWorkMock.Object,
             _mapperMock.Object,
-            _addItemValidatorMock.Object);
+            _addItemValidatorMock.Object,
+            _notificationsMock.Object);
     }
 
     [Fact]
@@ -221,6 +224,31 @@ public class CartServiceTests
 
         cart.DiscountAmount.Should().Be(30m); // 10% of 3 x 100, not the stale 10
         cart.CouponCode.Should().Be("TEN");
+        _notificationsMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateCartItemAsync_WhenCouponNoLongerApplies_RemovesItAndTellsCustomer()
+    {
+        var cartId = TestGuid.FromInt(7);
+        var cart = new Cart { Id = cartId, UserId = "user1", ExpiresAt = DateTime.UtcNow.AddDays(1), CouponCode = "TEN", DiscountAmount = 10m };
+        var item = new CartItem { Id = TestGuid.FromInt(1), CartId = cartId, Quantity = 1, Price = 100m };
+        var coupon = new Coupon
+        {
+            Code = "TEN", Status = ECommerce.Domain.Enums.Coupon.CouponStatus.Active, MinPurchaseAmount = 500m,
+            DiscountType = ECommerce.Domain.Enums.Coupon.DiscountType.Percentage, DiscountValue = 10m
+        };
+        _unitOfWorkMock.Setup(u => u.GetRepository<Cart, Guid>().GetFirstOrDefaultAsync(It.IsAny<CartDetailsSpecification>())).ReturnsAsync(cart);
+        _unitOfWorkMock.Setup(u => u.GetRepository<CartItem, Guid>().GetByIdAsync(TestGuid.FromInt(1))).ReturnsAsync(item);
+        _unitOfWorkMock.Setup(u => u.GetRepository<CartItem, Guid>().GetAllAsync(It.IsAny<CartItemsByCartSpecification>()))
+            .ReturnsAsync(new List<CartItem> { item });
+        _unitOfWorkMock.Setup(u => u.GetRepository<Coupon, Guid>().GetFirstOrDefaultAsync(It.IsAny<CouponByCodeSpecification>())).ReturnsAsync(coupon);
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+
+        await _cartService.UpdateCartItemAsync(TestGuid.FromInt(1), new UpdateCartItemDTO { Quantity = 1 }, "user1");
+
+        cart.CouponCode.Should().BeNull();
+        _notificationsMock.Verify(n => n.NotifyCartCouponRemovedAsync("user1", "TEN", null), Times.Once);
     }
 
     [Fact]
@@ -238,6 +266,7 @@ public class CartServiceTests
 
         cart.DiscountAmount.Should().Be(0m);
         cart.CouponCode.Should().BeNull();
+        _notificationsMock.VerifyNoOtherCalls(); // an emptied cart is not a coupon problem
     }
 
     [Fact]

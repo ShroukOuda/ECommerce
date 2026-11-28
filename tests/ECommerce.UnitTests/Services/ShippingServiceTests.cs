@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using ECommerce.Domain.Enums.Shipping;
 using AutoMapper;
 using ECommerce.Application.DTO.Shipping;
@@ -25,6 +26,7 @@ public class ShippingServiceTests
     private readonly Mock<IMapper> _mapperMock;
     private readonly Mock<IValidator<CreateShippingDTO>> _createValidatorMock;
     private readonly IShippingService _shippingService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
 
     public ShippingServiceTests()
     {
@@ -34,7 +36,8 @@ public class ShippingServiceTests
         _shippingService = new ShippingService(
             _unitOfWorkMock.Object,
             _mapperMock.Object,
-            _createValidatorMock.Object);
+            _createValidatorMock.Object,
+            _notificationsMock.Object);
     }
 
     [Fact]
@@ -231,7 +234,36 @@ public class ShippingServiceTests
         shipping.TrackingNumber.Should().Be("TRK-1");
         shipping.ShippedDate.Should().NotBeNull();
         shipping.StatusHistories.Should().ContainSingle().Which.ShippingStatus.Should().Be(ShippingStatus.InTransit);
-        _unitOfWorkMock.Verify(u => u.GetRepository<Order, Guid>().GetByIdAsync(It.IsAny<Guid>()), Times.Never);
+        _unitOfWorkMock.Verify(u => u.GetRepository<Order, Guid>().Update(It.IsAny<Order>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(ShippingStatus.Pending, ShippingStatus.InTransit)]
+    [InlineData(ShippingStatus.InTransit, ShippingStatus.Failed)]
+    public async Task UpdateShippingAsync_NotifiesCustomerOfShippedAndFailed(ShippingStatus from, ShippingStatus to)
+    {
+        var shipping = SetupShipping(from);
+        var order = ProcessingPaidOrder();
+        order.UserId = "customer-1";
+        order.OrderNumber = "ORD-1";
+        _unitOfWorkMock.Setup(u => u.GetRepository<Order, Guid>().GetByIdAsync(shipping.OrderId)).ReturnsAsync(order);
+
+        await _shippingService.UpdateShippingAsync(shipping.Id, new UpdateShippingDTO { Status = to }, "admin-1");
+
+        if (to == ShippingStatus.InTransit)
+            _notificationsMock.Verify(n => n.NotifyOrderShippedAsync("customer-1", "ORD-1", null), Times.Once);
+        else
+            _notificationsMock.Verify(n => n.NotifyShipmentFailedAsync("customer-1", "ORD-1", null), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateShippingAsync_OutForDelivery_SendsNoNotification()
+    {
+        var shipping = SetupShipping(ShippingStatus.InTransit);
+
+        await _shippingService.UpdateShippingAsync(shipping.Id, new UpdateShippingDTO { Status = ShippingStatus.OutForDelivery }, "admin-1");
+
+        _notificationsMock.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -248,6 +280,7 @@ public class ShippingServiceTests
         var history = order.OrderStatusHistories.Should().ContainSingle().Subject;
         history.Source.Should().Be("Shipping");
         order.Payments.Single().Status.Should().Be(PaymentStatus.Paid);
+        _notificationsMock.Verify(n => n.NotifyOrderDeliveredAsync(order.UserId, order.OrderNumber, null), Times.Once);
     }
 
     [Theory]

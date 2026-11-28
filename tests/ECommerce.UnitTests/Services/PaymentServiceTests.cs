@@ -1,3 +1,4 @@
+using ECommerce.Application.Interfaces.Notifications;
 using AutoMapper;
 using ECommerce.Application.DTO.Payment;
 using ECommerce.Application.Interfaces.Services;
@@ -26,6 +27,7 @@ public partial class PaymentServiceTests
     private readonly Mock<IGenericRepository<Payment, Guid>> _paymentRepositoryMock = new();
     private readonly Mock<IGenericRepository<StripeWebhookEvent, Guid>> _stripeEventRepositoryMock = new();
     private readonly IPaymentService _paymentService;
+    private readonly Mock<INotificationEventService> _notificationsMock = new();
 
     public PaymentServiceTests()
     {
@@ -37,7 +39,8 @@ public partial class PaymentServiceTests
             _unitOfWorkMock.Object,
             _mapperMock.Object,
             _validatorMock.Object,
-            _paymentGatewayMock.Object);
+            _paymentGatewayMock.Object,
+            _notificationsMock.Object);
     }
 
     [Fact]

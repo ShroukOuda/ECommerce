@@ -1,3 +1,5 @@
+using ECommerce.Application.Interfaces.Notifications;
+using ECommerce.Application.Helpers;
 using AutoMapper;
 using ECommerce.Application.Interfaces.Services;
 using FluentValidation;
@@ -26,6 +28,7 @@ public class OrderService : IOrderService
     private readonly IMapper _mapper;
     private readonly IValidator<CreateOrderDTO> _createValidator;
     private readonly ICouponService _couponService;
+    private readonly INotificationEventService? _notifications;
     private readonly ICheckoutCurrencyProvider _currencyProvider;
 
     public OrderService(
@@ -33,13 +36,15 @@ public class OrderService : IOrderService
         IMapper mapper,
         IValidator<CreateOrderDTO> createValidator,
         ICouponService couponService,
-        ICheckoutCurrencyProvider currencyProvider)
+        ICheckoutCurrencyProvider currencyProvider,
+        INotificationEventService? notifications = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _createValidator = createValidator;
         _couponService = couponService;
         _currencyProvider = currencyProvider;
+        _notifications = notifications;
     }
 
     // =========================================================
@@ -305,6 +310,9 @@ public class OrderService : IOrderService
 
         await _unitOfWork.SaveChangesAsync();
 
+        await BestEffortNotifier.TryAsync(_notifications,
+            n => n.NotifyOrderPlacedAsync(userId, order.OrderNumber, order.TotalAmount));
+
         return _mapper.Map<GetOrderDTO>(order);
     }
 
@@ -353,6 +361,9 @@ public class OrderService : IOrderService
             .Update(order);
 
         await _unitOfWork.SaveChangesAsync();
+
+        await BestEffortNotifier.TryAsync(_notifications,
+            n => n.NotifyOrderCancelledAsync(userId, order.OrderNumber));
     }
 
     // A cancelled order never consumed its coupon: give the use back so the
@@ -526,6 +537,10 @@ public class OrderService : IOrderService
             .Update(order);
 
         await _unitOfWork.SaveChangesAsync();
+
+        if (newStatus == OrderStatus.Cancelled)
+            await BestEffortNotifier.TryAsync(_notifications,
+                n => n.NotifyOrderCancelledAsync(order.UserId, order.OrderNumber));
 
         return _mapper.Map<GetAdminOrderDTO>(order);
     }

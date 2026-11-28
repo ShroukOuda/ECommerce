@@ -1,3 +1,5 @@
+using ECommerce.Application.Interfaces.Notifications;
+using ECommerce.Application.Helpers;
 using ECommerce.Application.DTO.Shipping;
 using ECommerce.Domain.Entities.Shippings;
 using ECommerce.Domain.Enums.Shipping;
@@ -16,8 +18,12 @@ public class ShippingService : IShippingService
     private readonly IMapper _mapper;
     private readonly IValidator<CreateShippingDTO> _createValidator;
 
-    public ShippingService(IUnitOfWork unitOfWork, IMapper mapper, IValidator<CreateShippingDTO> createValidator)
+    private readonly INotificationEventService? _notifications;
+
+    public ShippingService(IUnitOfWork unitOfWork, IMapper mapper, IValidator<CreateShippingDTO> createValidator,
+        INotificationEventService? notifications = null)
     {
+        _notifications = notifications;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _createValidator = createValidator;
@@ -174,6 +180,27 @@ public class ShippingService : IShippingService
 
         _unitOfWork.GetRepository<Shipping, Guid>().Update(shipping);
         await _unitOfWork.SaveChangesAsync();
+
+        // Customer messages only for real status changes. The order's InTransit
+        // message is the "shipped" one: every allowed path to OutForDelivery goes through it.
+        if (statusChanged && dto.Status is ShippingStatus.InTransit or ShippingStatus.Delivered or ShippingStatus.Failed)
+        {
+            var newStatus = dto.Status;
+            await BestEffortNotifier.TryAsync(_notifications, async n =>
+            {
+                var notifiedOrder = order
+                    ?? await _unitOfWork.GetRepository<Order, Guid>().GetByIdAsync(shipping.OrderId);
+                if (notifiedOrder is null) return;
+
+                if (newStatus == ShippingStatus.InTransit)
+                    await n.NotifyOrderShippedAsync(notifiedOrder.UserId, notifiedOrder.OrderNumber);
+                else if (newStatus == ShippingStatus.Delivered)
+                    await n.NotifyOrderDeliveredAsync(notifiedOrder.UserId, notifiedOrder.OrderNumber);
+                else
+                    await n.NotifyShipmentFailedAsync(notifiedOrder.UserId, notifiedOrder.OrderNumber);
+            });
+        }
+
         return _mapper.Map<GetShippingDTO>(shipping);
     }
 

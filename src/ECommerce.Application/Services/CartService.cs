@@ -1,3 +1,5 @@
+using ECommerce.Application.Interfaces.Notifications;
+using ECommerce.Application.Helpers;
 using ECommerce.Application.DTO.Cart;
 using System.Security.Cryptography;
 using System.Text;
@@ -20,8 +22,12 @@ public class CartService : ICartService
     private readonly IMapper _mapper;
     private readonly IValidator<AddCartItemDTO> _addItemValidator;
 
-    public CartService(IUnitOfWork unitOfWork, IMapper mapper, IValidator<AddCartItemDTO> addItemValidator)
+    private readonly INotificationEventService? _notifications;
+
+    public CartService(IUnitOfWork unitOfWork, IMapper mapper, IValidator<AddCartItemDTO> addItemValidator,
+        INotificationEventService? notifications = null)
     {
+        _notifications = notifications;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _addItemValidator = addItemValidator;
@@ -139,10 +145,20 @@ public class CartService : ICartService
         }
 
         // A coupon that no longer applies is removed rather than left stale.
+        var removedCouponCode = discount == 0m ? cart.CouponCode : null;
         if (discount == 0m) cart.CouponCode = null;
         cart.DiscountAmount = discount;
         _unitOfWork.GetRepository<Cart, Guid>().Update(cart);
         await _unitOfWork.SaveChangesAsync();
+
+        // Tell a signed-in customer why the discount disappeared. Guest carts have no user.
+        // Emptying the cart on purpose is not worth a message, only a coupon dropped
+        // because the remaining items no longer qualify.
+        if (!string.IsNullOrWhiteSpace(removedCouponCode) && subtotal > 0m && !string.IsNullOrWhiteSpace(cart.UserId))
+        {
+            await BestEffortNotifier.TryAsync(_notifications,
+                n => n.NotifyCartCouponRemovedAsync(cart.UserId!, removedCouponCode));
+        }
     }
 
     private async Task<Cart> GetAccessibleCartAsync(Guid id, string? userId, string? guestToken)

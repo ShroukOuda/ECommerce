@@ -566,6 +566,8 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                     SubTotal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     TaxAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     ShippingCost = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    DiscountAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    CouponCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     Currency = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
                     OrderNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     OrderStatus = table.Column<int>(type: "int", nullable: false),
@@ -767,6 +769,8 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     OrderStatus = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Source = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     OrderId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -914,7 +918,7 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                     Cost = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     ShippedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     DeliveredDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     OrderId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     AddressId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -1127,6 +1131,33 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "PaymentStatusHistories",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    PaymentStatus = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Source = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    PaymentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PaymentStatusHistories", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PaymentStatusHistories_Payments_PaymentId",
+                        column: x => x.PaymentId,
+                        principalTable: "Payments",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "StripeWebhookEvents",
                 columns: table => new
                 {
@@ -1211,6 +1242,33 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         name: "FK_ReturnStatusHistories_ReturnRequests_ReturnRequestId",
                         column: x => x.ReturnRequestId,
                         principalTable: "ReturnRequests",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ShippingStatusHistories",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ShippingStatus = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Source = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    ShippingId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ShippingStatusHistories", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ShippingStatusHistories_Shippings_ShippingId",
+                        column: x => x.ShippingId,
+                        principalTable: "Shippings",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -1597,6 +1655,11 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PaymentStatusHistories_PaymentId",
+                table: "PaymentStatusHistories",
+                column: "PaymentId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ProductImages_ProductId",
                 table: "ProductImages",
                 column: "ProductId");
@@ -1752,7 +1815,14 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Shippings_OrderId",
                 table: "Shippings",
-                column: "OrderId");
+                column: "OrderId",
+                unique: true,
+                filter: "[Status] <> 'Failed'");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ShippingStatusHistories_ShippingId",
+                table: "ShippingStatusHistories",
+                column: "ShippingId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_StripeWebhookEvents_EventId",
@@ -1839,6 +1909,9 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                 name: "OrderStatusHistories");
 
             migrationBuilder.DropTable(
+                name: "PaymentStatusHistories");
+
+            migrationBuilder.DropTable(
                 name: "ProductImages");
 
             migrationBuilder.DropTable(
@@ -1857,7 +1930,7 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                 name: "ReviewHelpfulVotes");
 
             migrationBuilder.DropTable(
-                name: "Shippings");
+                name: "ShippingStatusHistories");
 
             migrationBuilder.DropTable(
                 name: "StripeWebhookEvents");
@@ -1891,6 +1964,9 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "ProductReviews");
+
+            migrationBuilder.DropTable(
+                name: "Shippings");
 
             migrationBuilder.DropTable(
                 name: "Payments");

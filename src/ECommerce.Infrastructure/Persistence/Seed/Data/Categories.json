@@ -38,5 +38,37 @@
     "Description": "Computer monitors and displays",
     "Status": "Active",
     "ParentCategoryId": null
+  },
+  {
+    "Id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+    "Name": "Headphones",
+    "Slug": "headphones",
+    "Description": "Headphones and earbuds",
+    "Status": "Active",
+    "ParentCategoryId": null
+  },
+  {
+    "Id": "12121212-1212-1212-1212-121212121212",
+    "Name": "Smartwatches",
+    "Slug": "smartwatches",
+    "Description": "Smartwatches and wearables",
+    "Status": "Active",
+    "ParentCategoryId": null
+  },
+  {
+    "Id": "34343434-3434-3434-3434-343434343434",
+    "Name": "Cameras",
+    "Slug": "cameras",
+    "Description": "Cameras and photography gear",
+    "Status": "Active",
+    "ParentCategoryId": null
+  },
+  {
+    "Id": "56565656-5656-5656-5656-565656565656",
+    "Name": "Gaming",
+    "Slug": "gaming",
+    "Description": "Gaming consoles and handhelds",
+    "Status": "Active",
+    "ParentCategoryId": null
   }
 ]

@@ -1,110 +1,272 @@
 [
   {
-    "Id": "d216cb16-3c0f-5914-b57e-d8f400a36453",
+    "Id": "f6af2010-05d7-5fb3-ae25-7c22e742fc35",
     "ProductId": "10000000-0000-0000-0000-000000000001",
-    "ImageUrl": "/Images/seed/laptops.svg",
-    "AltText": "Demo illustration: MacBook Air M3 (not a product photograph)",
+    "ImageUrl": "/Images/seed/macbook-air-m3.jpg",
+    "AltText": "Photo of MacBook Air M3 (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "d41a56ed-d8b8-571e-a098-b8cef2b97352",
+    "Id": "f20664c3-079b-5dd9-9590-1f835c32e062",
     "ProductId": "10000000-0000-0000-0000-000000000002",
-    "ImageUrl": "/Images/seed/smartphones.svg",
-    "AltText": "Demo illustration: Samsung Galaxy S25 (not a product photograph)",
+    "ImageUrl": "/Images/seed/samsung-galaxy-s25.jpg",
+    "AltText": "Photo of Samsung Galaxy S25 (CC BY 可恩Ke En via Wikimedia Commons).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "2c40c18b-4b48-53d3-b954-78479bf46962",
+    "Id": "75538b38-e0c3-526a-a926-caefe5cdad9e",
     "ProductId": "10000000-0000-0000-0000-000000000003",
-    "ImageUrl": "/Images/seed/laptops.svg",
-    "AltText": "Demo illustration: Microsoft Surface Laptop (not a product photograph)",
+    "ImageUrl": "/Images/seed/microsoft-surface-laptop.jpg",
+    "AltText": "Photo of Microsoft Surface Laptop (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "30e3ae5a-da93-5b7d-8017-3d683c2b8283",
+    "Id": "c5bec4c8-9263-5c10-aee1-a77216e517f8",
     "ProductId": "10000000-0000-0000-0000-000000000004",
-    "ImageUrl": "/Images/seed/laptops.svg",
-    "AltText": "Demo illustration: Lenovo ThinkPad X1 Carbon (not a product photograph)",
+    "ImageUrl": "/Images/seed/lenovo-thinkpad-x1-carbon.jpg",
+    "AltText": "Photo of Lenovo ThinkPad X1 Carbon (CC BY homegets.com via Flickr).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "c1e374ed-fd71-58fe-9ce8-28bd7fb1ef20",
+    "Id": "5ce4c31f-7b8f-531e-8a74-3b7c773f3fa9",
     "ProductId": "10000000-0000-0000-0000-000000000005",
-    "ImageUrl": "/Images/seed/laptops.svg",
-    "AltText": "Demo illustration: Asus ROG Gaming Laptop (not a product photograph)",
+    "ImageUrl": "/Images/seed/asus-rog-gaming-laptop.jpg",
+    "AltText": "Photo of Asus ROG Gaming Laptop (CC BY-SA JohnKarak via Flickr).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "b5978bc8-bacb-57b1-97a7-868e7d8bb213",
+    "Id": "0e9ae7dd-40a4-5d00-9e60-c705f5b8614f",
     "ProductId": "10000000-0000-0000-0000-000000000006",
-    "ImageUrl": "/Images/seed/tablets.svg",
-    "AltText": "Demo illustration: iPad Air (not a product photograph)",
+    "ImageUrl": "/Images/seed/ipad-air.jpg",
+    "AltText": "Photo of iPad Air (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "6e67b4d8-6510-5eef-97b8-16464d36ce9d",
+    "Id": "467620ef-71c1-53d5-abda-c6a42f384f87",
     "ProductId": "10000000-0000-0000-0000-000000000007",
-    "ImageUrl": "/Images/seed/tablets.svg",
-    "AltText": "Demo illustration: Samsung Galaxy Tab S10 (not a product photograph)",
+    "ImageUrl": "/Images/seed/samsung-galaxy-tab-s10.jpg",
+    "AltText": "Photo of Samsung Galaxy Tab S10 (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "3cc99c7e-cc54-53e0-86fc-04ef01abcf33",
+    "Id": "e2527172-a3ba-510c-b477-9cfa9e900e13",
     "ProductId": "10000000-0000-0000-0000-000000000008",
-    "ImageUrl": "/Images/seed/tablets.svg",
-    "AltText": "Demo illustration: Microsoft Surface Pro (not a product photograph)",
+    "ImageUrl": "/Images/seed/microsoft-surface-pro.jpg",
+    "AltText": "Photo of Microsoft Surface Pro (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "8f903dcd-9237-57d5-8929-e795da274090",
+    "Id": "f3e79fb7-b4b7-551d-beaf-cb01afa5bd61",
     "ProductId": "10000000-0000-0000-0000-000000000009",
-    "ImageUrl": "/Images/seed/accessories.svg",
-    "AltText": "Demo illustration: Apple Magic Mouse (not a product photograph)",
+    "ImageUrl": "/Images/seed/apple-magic-mouse.jpg",
+    "AltText": "Photo of Apple Magic Mouse (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "85656d84-cbb7-5439-a9dd-428531f62fc7",
+    "Id": "7fc1f4bd-23df-5784-9196-db59169c332c",
     "ProductId": "10000000-0000-0000-0000-000000000010",
-    "ImageUrl": "/Images/seed/accessories.svg",
-    "AltText": "Demo illustration: Samsung Galaxy Buds (not a product photograph)",
+    "ImageUrl": "/Images/seed/samsung-galaxy-buds.jpg",
+    "AltText": "Photo of Samsung Galaxy Buds (Unsplash License).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "76e6cebb-8893-5b40-b662-0d8f2003fd6b",
+    "Id": "89a82a84-73ef-524a-a284-e2183dabad5a",
     "ProductId": "10000000-0000-0000-0000-000000000011",
-    "ImageUrl": "/Images/seed/monitors.svg",
-    "AltText": "Demo illustration: Lenovo ThinkVision Monitor (not a product photograph)",
+    "ImageUrl": "/Images/seed/lenovo-thinkvision-monitor.jpg",
+    "AltText": "Photo of Lenovo ThinkVision Monitor (CC BY Wonderlane via Flickr).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
   },
   {
-    "Id": "3dba2484-938d-5075-a2e7-0ed9bb98500c",
+    "Id": "7a7cf0fa-9f4b-53db-8847-e5b2673d0fb8",
     "ProductId": "10000000-0000-0000-0000-000000000012",
-    "ImageUrl": "/Images/seed/monitors.svg",
-    "AltText": "Demo illustration: Asus ProArt Monitor (not a product photograph)",
+    "ImageUrl": "/Images/seed/asus-proart-monitor.jpg",
+    "AltText": "Photo of Asus ProArt Monitor (CC BY daveynin via Flickr).",
     "IsMain": true,
     "SortOrder": 0,
-    "UploadedAt": "2026-11-24T00:00:00Z"
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "cec40664-81ab-5861-bbc8-68efe6a47f9c",
+    "ProductId": "10000000-0000-0000-0000-000000000013",
+    "ImageUrl": "/Images/seed/hp-pavilion-15.jpg",
+    "AltText": "Photo of HP Pavilion 15 (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "41dc233e-9312-5259-894f-8fbe2f7e54a8",
+    "ProductId": "10000000-0000-0000-0000-000000000014",
+    "ImageUrl": "/Images/seed/dell-xps-15.jpg",
+    "AltText": "Photo of Dell XPS 15 (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "38edb5a9-59db-594a-a5b4-e64166577251",
+    "ProductId": "10000000-0000-0000-0000-000000000015",
+    "ImageUrl": "/Images/seed/iphone-16.jpg",
+    "AltText": "Photo of iPhone 16 (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "3c1daf2f-0866-55bb-a714-632e9ae14925",
+    "ProductId": "10000000-0000-0000-0000-000000000016",
+    "ImageUrl": "/Images/seed/samsung-galaxy-a55.jpg",
+    "AltText": "Photo of Samsung Galaxy A55 (CC BY webtekno via Wikimedia Commons).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "6a5f2ce6-0acb-5204-a27b-a611ff295e7d",
+    "ProductId": "10000000-0000-0000-0000-000000000017",
+    "ImageUrl": "/Images/seed/lenovo-tab-p12.jpg",
+    "AltText": "Photo of Lenovo Tab P12 (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "31737d2f-0319-5d48-bc67-a67bff5d6578",
+    "ProductId": "10000000-0000-0000-0000-000000000018",
+    "ImageUrl": "/Images/seed/logitech-mx-master-3s.jpg",
+    "AltText": "Photo of Logitech MX Master 3S (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "de978fe7-ee60-57ab-b691-17608398e3f4",
+    "ProductId": "10000000-0000-0000-0000-000000000019",
+    "ImageUrl": "/Images/seed/logitech-mx-keys.jpg",
+    "AltText": "Photo of Logitech MX Keys (CC BY meettya via Flickr).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "65a64119-7c01-58bb-8378-0d966d6be6a6",
+    "ProductId": "10000000-0000-0000-0000-000000000020",
+    "ImageUrl": "/Images/seed/dell-ultrasharp-27.jpg",
+    "AltText": "Photo of Dell UltraSharp 27 (CC BY-SA hodgers via Flickr).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "00cfae23-a852-54fd-9e9b-b8fd10d752bf",
+    "ProductId": "10000000-0000-0000-0000-000000000021",
+    "ImageUrl": "/Images/seed/samsung-odyssey-g7.jpg",
+    "AltText": "Photo of Samsung Odyssey G7 (CC BY-SA colmmcsky via Flickr).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "4d2698e0-6ee0-5bc4-9f3a-949c29b1f7e6",
+    "ProductId": "10000000-0000-0000-0000-000000000022",
+    "ImageUrl": "/Images/seed/sony-wh-1000xm5.jpg",
+    "AltText": "Photo of Sony WH-1000XM5 (CC BY bradjavernick via Flickr).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "f49d0cff-1083-541d-91fb-e7ee7c6b6751",
+    "ProductId": "10000000-0000-0000-0000-000000000023",
+    "ImageUrl": "/Images/seed/apple-airpods-pro-2.jpg",
+    "AltText": "Photo of Apple AirPods Pro 2 (CC BY Maurizio Pesce from Milan, Italia via Wikimedia Commons).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "a997ed8c-408e-5855-bb26-f40e7ae02e57",
+    "ProductId": "10000000-0000-0000-0000-000000000024",
+    "ImageUrl": "/Images/seed/sony-wf-1000xm5.jpg",
+    "AltText": "Photo of Sony WF-1000XM5 (CC BY-SA ScribblingGeek via Wikimedia Commons).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "90b30d8f-1311-5cb9-99f0-036eb35fe510",
+    "ProductId": "10000000-0000-0000-0000-000000000025",
+    "ImageUrl": "/Images/seed/apple-watch-series-10.jpg",
+    "AltText": "Photo of Apple Watch Series 10 (CC BY MIKI Yoshihito. (#mikiyoshihito) via Flickr).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "1fec20c1-f694-5caf-b8e3-e63b30ae3fe0",
+    "ProductId": "10000000-0000-0000-0000-000000000026",
+    "ImageUrl": "/Images/seed/samsung-galaxy-watch-7.jpg",
+    "AltText": "Photo of Samsung Galaxy Watch 7 (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "dafa3fe8-0c83-5105-af0a-8ee4c4c4e785",
+    "ProductId": "10000000-0000-0000-0000-000000000027",
+    "ImageUrl": "/Images/seed/sony-alpha-a7-iv.jpg",
+    "AltText": "Photo of Sony Alpha A7 IV (CC BY Janitors via Flickr).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "3748a24f-d6ac-502a-a494-ff6e3df93664",
+    "ProductId": "10000000-0000-0000-0000-000000000028",
+    "ImageUrl": "/Images/seed/asus-rog-ally.jpg",
+    "AltText": "Photo of Asus ROG Ally (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "ad5324eb-c795-5396-89e2-b1bf9ab6ba45",
+    "ProductId": "10000000-0000-0000-0000-000000000029",
+    "ImageUrl": "/Images/seed/sony-playstation-5.jpg",
+    "AltText": "Photo of Sony PlayStation 5 (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
+  },
+  {
+    "Id": "d1021514-bf1c-56fd-ac40-69a3a9f01c9e",
+    "ProductId": "10000000-0000-0000-0000-000000000030",
+    "ImageUrl": "/Images/seed/lenovo-legion-go.jpg",
+    "AltText": "Photo of Lenovo Legion Go (Unsplash License).",
+    "IsMain": true,
+    "SortOrder": 0,
+    "UploadedAt": "2026-11-29T00:00:00Z"
   }
 ]

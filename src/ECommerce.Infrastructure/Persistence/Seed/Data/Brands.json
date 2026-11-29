@@ -28,5 +28,29 @@
     "Name": "Asus",
     "Slug": "asus",
     "Status": "Active"
+  },
+  {
+    "Id": "66666666-6666-6666-6666-666666666666",
+    "Name": "Sony",
+    "Slug": "sony",
+    "Status": "Active"
+  },
+  {
+    "Id": "77777777-7777-7777-7777-777777777777",
+    "Name": "HP",
+    "Slug": "hp",
+    "Status": "Active"
+  },
+  {
+    "Id": "88888888-8888-8888-8888-888888888888",
+    "Name": "Dell",
+    "Slug": "dell",
+    "Status": "Active"
+  },
+  {
+    "Id": "99999999-9999-9999-9999-999999999999",
+    "Name": "Logitech",
+    "Slug": "logitech",
+    "Status": "Active"
   }
 ]

@@ -19,22 +19,22 @@ public class CatalogSeedModelTests
         using var db = Context();
         var seed = new DataSeeder(db, null!, null!);
         await seed.SeedCatalogAsync();
-        (await db.Products.CountAsync()).Should().Be(12);
-        (await db.ProductVariants.CountAsync()).Should().Be(16);
-        (await db.ProductImages.CountAsync()).Should().Be(12);
-        (await db.CategoryImages.CountAsync()).Should().Be(5);
+        (await db.Products.CountAsync()).Should().Be(30);
+        (await db.ProductVariants.CountAsync()).Should().Be(24);
+        (await db.ProductImages.CountAsync()).Should().Be(30);
+        (await db.CategoryImages.CountAsync()).Should().Be(9);
         (await db.BrandLogos.CountAsync()).Should().Be(5);
         var product = await db.Products.FirstAsync(); product.BasePrice = 42m;
         var variant = await db.ProductVariants.FirstAsync(); variant.StockQuantity = 3;
         var image = await db.ProductImages.FirstAsync(); db.ProductImages.Remove(image);
         await db.SaveChangesAsync();
         await seed.SeedCatalogAsync();
-        (await db.Products.CountAsync()).Should().Be(12);
-        (await db.ProductVariants.CountAsync()).Should().Be(16);
-        (await db.ProductImages.CountAsync()).Should().Be(12);
+        (await db.Products.CountAsync()).Should().Be(30);
+        (await db.ProductVariants.CountAsync()).Should().Be(24);
+        (await db.ProductImages.CountAsync()).Should().Be(30);
         product.BasePrice.Should().Be(42m); variant.StockQuantity.Should().Be(3);
         var withVariants = await db.ProductVariants.Select(v => v.ProductId).Distinct().CountAsync();
-        withVariants.Should().Be(8); // Four real simple products, no hidden Standard rows.
+        withVariants.Should().Be(11); // Nineteen real simple products, no hidden Standard rows.
         var imageGroups = (await db.ProductImages.ToListAsync()).GroupBy(x => x.ProductId);
         imageGroups.Should().OnlyContain(g => g.Count(x => x.IsMain) == 1);
         (await db.ProductImages.Select(x => x.ImageUrl).ToListAsync()).Should().OnlyContain(x => x.StartsWith("/Images/seed/"));

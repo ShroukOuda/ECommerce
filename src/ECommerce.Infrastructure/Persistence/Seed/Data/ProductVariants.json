@@ -174,5 +174,93 @@
     "StockQuantity": 12,
     "Status": "Active",
     "StockStatus": "InStock"
+  },
+  {
+    "Id": "a6439834-a03e-5a1a-9228-7e9fd9bb0aee",
+    "ProductId": "10000000-0000-0000-0000-000000000015",
+    "Sku": "APL-IP16-001-BLACK",
+    "VariantName": "Black",
+    "Color": "Black",
+    "PriceAdjustment": 0,
+    "StockQuantity": 20,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "79a4d7ad-19f5-559e-9590-506437929555",
+    "ProductId": "10000000-0000-0000-0000-000000000015",
+    "Sku": "APL-IP16-001-WHITE",
+    "VariantName": "White",
+    "Color": "White",
+    "PriceAdjustment": 0,
+    "StockQuantity": 20,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "694d4f16-c80c-5b88-b074-f6f3b5aaf957",
+    "ProductId": "10000000-0000-0000-0000-000000000002",
+    "Sku": "SAM-GS25-001-PHANTOMBLACK",
+    "VariantName": "Phantom Black",
+    "Color": "Phantom Black",
+    "PriceAdjustment": 0,
+    "StockQuantity": 15,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "cd898959-5bf3-5b83-be26-d7363e836cab",
+    "ProductId": "10000000-0000-0000-0000-000000000002",
+    "Sku": "SAM-GS25-001-CREAM",
+    "VariantName": "Cream",
+    "Color": "Cream",
+    "PriceAdjustment": 0,
+    "StockQuantity": 15,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "76ba9562-ed4a-507a-9c7f-b1f0c8b7e014",
+    "ProductId": "10000000-0000-0000-0000-000000000025",
+    "Sku": "APL-AWS10-001-JETBLACK",
+    "VariantName": "Jet Black",
+    "Color": "Jet Black",
+    "PriceAdjustment": 0,
+    "StockQuantity": 12,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "8b23e028-ac2c-57a4-b2a4-43db0972cb6c",
+    "ProductId": "10000000-0000-0000-0000-000000000025",
+    "Sku": "APL-AWS10-001-ROSEGOLD",
+    "VariantName": "Rose Gold",
+    "Color": "Rose Gold",
+    "PriceAdjustment": 20,
+    "StockQuantity": 10,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "e4cd5f6a-db21-5c78-93a4-16afbe292bdf",
+    "ProductId": "10000000-0000-0000-0000-000000000029",
+    "Sku": "SON-PS5-001-DISCEDITION",
+    "VariantName": "Disc Edition",
+    "Color": "White",
+    "PriceAdjustment": 0,
+    "StockQuantity": 6,
+    "Status": "Active",
+    "StockStatus": "InStock"
+  },
+  {
+    "Id": "58066d91-b1bb-54ff-a583-9b54f6325f9a",
+    "ProductId": "10000000-0000-0000-0000-000000000029",
+    "Sku": "SON-PS5-001-DIGITALEDITION",
+    "VariantName": "Digital Edition",
+    "Color": "White",
+    "PriceAdjustment": -50,
+    "StockQuantity": 4,
+    "Status": "Active",
+    "StockStatus": "InStock"
   }
 ]

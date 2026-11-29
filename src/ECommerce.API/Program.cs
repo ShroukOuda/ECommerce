@@ -83,16 +83,15 @@ public class Program
         builder.Services.InfrastructureConfiguratoin(builder.Configuration);
         builder.Services.AddApplicationServices(); 
         
-        // Configure CORS
+        var allowedOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? [];
+
         builder.Services.AddCors(options =>
         {
             options.AddPolicy("AllowFrontendApps", policy =>
             {
-                policy.WithOrigins(
-                        "http://localhost:4200", // Angular dev server
-                        "http://localhost:3000" // React dev server
-                                                
-                        )
+                policy.WithOrigins(allowedOrigins)
                     .AllowAnyMethod()
                     .AllowAnyHeader();
             });
@@ -130,7 +129,7 @@ public class Program
 
 
         // Configure the HTTP request pipeline.
-        if (app.Environment.IsDevelopment())
+        if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableSwagger"))
         {
             app.MapOpenApi();
             app.UseSwagger();

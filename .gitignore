@@ -46,3 +46,6 @@ appsettings.Production.json
 
 # Secrets in local development (never commit)
 src/ECommerce.API/appsettings.Development.json
+
+# Publish
+publish/

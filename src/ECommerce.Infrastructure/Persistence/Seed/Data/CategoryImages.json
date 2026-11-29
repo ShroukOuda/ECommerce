@@ -1,41 +1,73 @@
 [
   {
-    "Id": "6ebf3467-83ce-5a1c-bac7-a7d3f1b44404",
+    "Id": "3be6f17c-adcf-5034-be70-2b1912bd866b",
     "CategoryId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-    "ImageUrl": "/Images/seed/laptops.svg",
-    "AltText": "Laptops demo illustration",
+    "ImageUrl": "/Images/seed/laptops.jpg",
+    "AltText": "Photo of Laptops category (Unsplash License).",
     "SubType": "Thumbnail",
     "IsMain": true
   },
   {
-    "Id": "7f2488f5-166d-525a-afa3-e078d1356274",
+    "Id": "d7f84e43-e509-54c9-9b2a-0e0a5641b768",
     "CategoryId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-    "ImageUrl": "/Images/seed/smartphones.svg",
-    "AltText": "Smartphones demo illustration",
+    "ImageUrl": "/Images/seed/smartphones.jpg",
+    "AltText": "Photo of Smartphones category (Unsplash License).",
     "SubType": "Thumbnail",
     "IsMain": true
   },
   {
-    "Id": "03472446-9699-5a8f-9019-895625e05db6",
+    "Id": "d010b28b-451d-50f9-b3c4-cfee554de48f",
     "CategoryId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
-    "ImageUrl": "/Images/seed/tablets.svg",
-    "AltText": "Tablets demo illustration",
+    "ImageUrl": "/Images/seed/tablets.jpg",
+    "AltText": "Photo of Tablets category (Unsplash License).",
     "SubType": "Thumbnail",
     "IsMain": true
   },
   {
-    "Id": "52ef2ffd-d9d7-509d-8ac5-713b7a6e2af6",
+    "Id": "1f5fecb8-3083-534a-aca0-07e9260a4f8f",
     "CategoryId": "dddddddd-dddd-dddd-dddd-dddddddddddd",
-    "ImageUrl": "/Images/seed/accessories.svg",
-    "AltText": "Accessories demo illustration",
+    "ImageUrl": "/Images/seed/accessories.jpg",
+    "AltText": "Photo of Accessories category (Unsplash License).",
     "SubType": "Thumbnail",
     "IsMain": true
   },
   {
-    "Id": "11737ca8-2176-5160-b962-6bfe7fbc537c",
+    "Id": "48e09dfa-abd1-5e05-95e9-003dabb5b08f",
     "CategoryId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
-    "ImageUrl": "/Images/seed/monitors.svg",
-    "AltText": "Monitors demo illustration",
+    "ImageUrl": "/Images/seed/monitors.jpg",
+    "AltText": "Photo of Monitors category (Unsplash License).",
+    "SubType": "Thumbnail",
+    "IsMain": true
+  },
+  {
+    "Id": "1c589497-4043-5996-ba9e-77a89bc15e85",
+    "CategoryId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+    "ImageUrl": "/Images/seed/headphones.jpg",
+    "AltText": "Photo of Headphones category (CC0 via Rawpixel).",
+    "SubType": "Thumbnail",
+    "IsMain": true
+  },
+  {
+    "Id": "f4b855cc-c4f9-567b-ac32-2b99e3c79507",
+    "CategoryId": "12121212-1212-1212-1212-121212121212",
+    "ImageUrl": "/Images/seed/smartwatches.jpg",
+    "AltText": "Photo of Smartwatches category (Unsplash License).",
+    "SubType": "Thumbnail",
+    "IsMain": true
+  },
+  {
+    "Id": "165d5865-2689-52fb-97ec-5473d3d103e0",
+    "CategoryId": "34343434-3434-3434-3434-343434343434",
+    "ImageUrl": "/Images/seed/cameras.jpg",
+    "AltText": "Photo of Cameras category (CC BY AlbertGy via Wikimedia Commons).",
+    "SubType": "Thumbnail",
+    "IsMain": true
+  },
+  {
+    "Id": "aeffaa0d-4ac8-5cda-af35-13359a35e7e4",
+    "CategoryId": "56565656-5656-5656-5656-565656565656",
+    "ImageUrl": "/Images/seed/gaming.jpg",
+    "AltText": "Photo of Gaming category (Unsplash License).",
     "SubType": "Thumbnail",
     "IsMain": true
   }

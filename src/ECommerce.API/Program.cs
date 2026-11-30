@@ -129,7 +129,7 @@ public class Program
 
 
         // Configure the HTTP request pipeline.
-        if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableSwagger"))
+        if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableSwagger", false))
         {
             app.MapOpenApi();
             app.UseSwagger();

@@ -25,30 +25,31 @@ public class WishlistService : IWishlistService
         return _mapper.Map<IEnumerable<GetWishlistDTO>>(items);
     }
 
-    public async Task<GetWishlistDTO> AddToWishlistAsync(AddWishlistDTO dto)
+    public async Task<GetWishlistDTO> AddToWishlistAsync(AddWishlistDTO dto, string userId)
     {
         var result = await _addValidator.ValidateAsync(dto);
         if (!result.IsValid) throw new ValidationException(result.Errors);
-        
-        var spec = new WishlistSpecification(dto.ProductId, dto.UserId);
+
+        var spec = new WishlistSpecification(dto.ProductId, userId);
         bool exists = await _unitOfWork.GetRepository<Wishlist, Guid>().ExistsAsync(spec);
         if (exists) throw new BusinessRuleException("Product already in wishlist.");
-        
+
         var wishlist = _mapper.Map<Wishlist>(dto);
+        wishlist.UserId = userId;
         await _unitOfWork.GetRepository<Wishlist, Guid>().AddAsync(wishlist);
         await _unitOfWork.SaveChangesAsync();
         return _mapper.Map<GetWishlistDTO>(wishlist);
     }
 
-    public async Task RemoveFromWishlistAsync(Guid id)
+    public async Task RemoveFromWishlistAsync(Guid id, string userId)
     {
         var spec = new WishlistSpecification(id);
-        var exist = await _unitOfWork.GetRepository<Wishlist, Guid>().ExistsAsync(spec);
-        
-        if (!exist) throw new KeyNotFoundException($"Wishlist item with ID {id} not found.");
+        var item = await _unitOfWork.GetRepository<Wishlist, Guid>().GetFirstOrDefaultAsync(spec);
 
-        var stub = new Wishlist { Id = id};
-        _unitOfWork.GetRepository<Wishlist, Guid>().Delete(stub);
+        if (item is null || item.UserId != userId)
+            throw new KeyNotFoundException($"Wishlist item with ID {id} not found.");
+
+        _unitOfWork.GetRepository<Wishlist, Guid>().Delete(item);
         await _unitOfWork.SaveChangesAsync();
     }
 }

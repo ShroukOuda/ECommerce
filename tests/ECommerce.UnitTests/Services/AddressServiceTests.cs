@@ -81,7 +81,6 @@ public class AddressServiceTests
     {
         var dto = new AddAddressDTO
         {
-            UserId = "user1",
             AddressLine1 = "123 Main St",
             City = "Cairo",
             State = "Cairo",
@@ -189,13 +188,12 @@ public class AddressServiceTests
     [Fact]
     public async Task CreateAddress_ClientCannotAssignAnotherOwner()
     {
-        var dto = new AddAddressDTO { UserId = "victim" };
+        var dto = new AddAddressDTO();
         var address = new Address { UserId = "victim" };
         _addValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResult());
         _mapperMock.Setup(m => m.Map<Address>(dto)).Returns(address);
         _unitOfWorkMock.Setup(u => u.GetRepository<Address, Guid>().AddAsync(It.IsAny<Address>())).Returns(Task.CompletedTask);
         await _addressService.AddAddressAsync(dto, "caller");
         address.UserId.Should().Be("caller");
-        dto.UserId.Should().Be("caller");
     }
 }

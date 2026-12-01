@@ -37,7 +37,6 @@ public class AddressService : IAddressService
 
     public async Task<GetAddressDTO> AddAddressAsync(AddAddressDTO dto, string userId)
     {
-        dto.UserId = userId;
         var validationResult = await _addValidator.ValidateAsync(dto);
         if (!validationResult.IsValid) throw new ValidationException(validationResult.Errors);
         var address = _mapper.Map<Address>(dto);

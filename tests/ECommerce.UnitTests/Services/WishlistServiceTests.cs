@@ -46,10 +46,10 @@ public class WishlistServiceTests
     }
 
     [Fact]
-    public async Task AddToWishlistAsync_WithValidData_ShouldAddItem()
+    public async Task AddToWishlistAsync_WithValidData_ShouldAddItemOwnedByCaller()
     {
-        var dto = new AddWishlistDTO { ProductId = TestGuid.FromInt(1), UserId = "user1" };
-        var wishlist = new Wishlist { ProductId = TestGuid.FromInt(1), UserId = "user1" };
+        var dto = new AddWishlistDTO { ProductId = TestGuid.FromInt(1) };
+        var wishlist = new Wishlist { ProductId = TestGuid.FromInt(1) };
 
         _addValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
@@ -61,15 +61,16 @@ public class WishlistServiceTests
             .Returns(Task.CompletedTask);
         _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
-        await _wishlistService.AddToWishlistAsync(dto);
+        await _wishlistService.AddToWishlistAsync(dto, "user1");
 
+        wishlist.UserId.Should().Be("user1");
         _unitOfWorkMock.Verify(u => u.GetRepository<Wishlist, Guid>().AddAsync(wishlist), Times.Once);
     }
 
     [Fact]
     public async Task AddToWishlistAsync_WhenAlreadyExists_ShouldThrowBusinessRuleException()
     {
-        var dto = new AddWishlistDTO { ProductId = TestGuid.FromInt(1), UserId = "user1" };
+        var dto = new AddWishlistDTO { ProductId = TestGuid.FromInt(1) };
 
         _addValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
@@ -77,7 +78,7 @@ public class WishlistServiceTests
             It.IsAny<WishlistSpecification>()))
             .ReturnsAsync(true);
 
-        var act = () => _wishlistService.AddToWishlistAsync(dto);
+        var act = () => _wishlistService.AddToWishlistAsync(dto, "user1");
 
         await act.Should().ThrowAsync<ECommerce.Domain.Exceptions.BusinessRuleException>();
     }
@@ -91,31 +92,45 @@ public class WishlistServiceTests
         _addValidatorMock.Setup(v => v.ValidateAsync(dto, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult(failures));
 
-        var act = () => _wishlistService.AddToWishlistAsync(dto);
+        var act = () => _wishlistService.AddToWishlistAsync(dto, "user1");
 
         await act.Should().ThrowAsync<ValidationException>();
     }
 
     [Fact]
-    public async Task RemoveFromWishlistAsync_WhenExists_ShouldRemoveItem()
+    public async Task RemoveFromWishlistAsync_WhenExistsAndOwnedByCaller_ShouldRemoveItem()
     {
-        _unitOfWorkMock.Setup(u => u.GetRepository<Wishlist, Guid>().ExistsAsync(It.IsAny<WishlistSpecification>()))
-            .ReturnsAsync(true);
+        var item = new Wishlist { Id = TestGuid.FromInt(1), UserId = "user1" };
+        _unitOfWorkMock.Setup(u => u.GetRepository<Wishlist, Guid>().GetFirstOrDefaultAsync(It.IsAny<WishlistSpecification>()))
+            .ReturnsAsync(item);
         _unitOfWorkMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
-        await _wishlistService.RemoveFromWishlistAsync(TestGuid.FromInt(1));
+        await _wishlistService.RemoveFromWishlistAsync(TestGuid.FromInt(1), "user1");
 
-        _unitOfWorkMock.Verify(u => u.GetRepository<Wishlist, Guid>().Delete(
-            It.Is<Wishlist>(w => w.Id == TestGuid.FromInt(1))), Times.Once);
+        _unitOfWorkMock.Verify(u => u.GetRepository<Wishlist, Guid>().Delete(item), Times.Once);
+    }
+
+    [Fact]
+    public async Task RemoveFromWishlistAsync_WhenOwnedByAnotherUser_ShouldThrowKeyNotFoundAndNotDelete()
+    {
+        var item = new Wishlist { Id = TestGuid.FromInt(1), UserId = "victim" };
+        _unitOfWorkMock.Setup(u => u.GetRepository<Wishlist, Guid>().GetFirstOrDefaultAsync(It.IsAny<WishlistSpecification>()))
+            .ReturnsAsync(item);
+
+        var act = () => _wishlistService.RemoveFromWishlistAsync(TestGuid.FromInt(1), "attacker");
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        _unitOfWorkMock.Verify(u => u.GetRepository<Wishlist, Guid>().Delete(It.IsAny<Wishlist>()), Times.Never);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(), Times.Never);
     }
 
     [Fact]
     public async Task RemoveFromWishlistAsync_WhenNotFound_ShouldThrowKeyNotFoundException()
     {
-        _unitOfWorkMock.Setup(u => u.GetRepository<Wishlist, Guid>().GetByIdAsync(TestGuid.FromInt(999)))
+        _unitOfWorkMock.Setup(u => u.GetRepository<Wishlist, Guid>().GetFirstOrDefaultAsync(It.IsAny<WishlistSpecification>()))
             .ReturnsAsync((Wishlist?)null);
 
-        var act = () => _wishlistService.RemoveFromWishlistAsync(TestGuid.FromInt(999));
+        var act = () => _wishlistService.RemoveFromWishlistAsync(TestGuid.FromInt(999), "user1");
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
     }

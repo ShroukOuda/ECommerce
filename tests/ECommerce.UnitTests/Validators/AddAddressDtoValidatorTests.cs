@@ -10,7 +10,6 @@ public class AddAddressDtoValidatorTests
 
     private static AddAddressDTO CreateValidDto() => new()
     {
-        UserId = "user1",
         AddressLine1 = "123 Main St",
         City = "Springfield",
         State = "IL",
@@ -25,18 +24,6 @@ public class AddAddressDtoValidatorTests
         var dto = CreateValidDto();
         var result = await _validator.ValidateAsync(dto);
         result.IsValid.Should().BeTrue();
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_WithEmptyUserId_ShouldFail(string? userId)
-    {
-        var dto = CreateValidDto();
-        dto.UserId = userId!;
-        var result = await _validator.ValidateAsync(dto);
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == "UserId");
     }
 
     [Theory]

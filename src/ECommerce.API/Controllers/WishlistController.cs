@@ -28,7 +28,7 @@ public class WishlistController : BaseController
     [HttpPost()]
     public async Task<IActionResult> Add(AddWishlistDTO dto)
     {
-        var item = await _wishlistService.AddToWishlistAsync(dto);
+        var item = await _wishlistService.AddToWishlistAsync(dto, CurrentUserId);
         return Created(
             item,
             "Added to wishlist successfully.");
@@ -37,7 +37,7 @@ public class WishlistController : BaseController
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Remove(Guid id)
     {
-        await _wishlistService.RemoveFromWishlistAsync(id);
+        await _wishlistService.RemoveFromWishlistAsync(id, CurrentUserId);
         return NoContent();
     }
 }

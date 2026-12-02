@@ -8,5 +8,8 @@ public class ApiExceptions : ResponseAPI
     }
     
     public string Details { get; set; }
+
+    /// <summary>Per-field validation messages, keyed by property name. Null unless the error is a validation failure.</summary>
+    public Dictionary<string, string[]>? Errors { get; set; }
     
 }

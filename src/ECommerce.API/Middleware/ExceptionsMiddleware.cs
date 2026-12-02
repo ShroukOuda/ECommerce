@@ -21,7 +21,7 @@ public class ExceptionsMiddleware
         _next = next;
         _environment = environment;
         _memoryCache = memoryCache;
-        _maxRequests = Math.Max(1, configuration.GetValue<int?>("RateLimiting:MaxRequests") ?? 8);
+        _maxRequests = Math.Max(1, configuration.GetValue<int?>("RateLimiting:MaxRequests") ?? 100);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -89,7 +89,17 @@ public class ExceptionsMiddleware
         // Stripe authenticates its own delivery with a signed payload. Shared-IP UI quotas must not drop webhooks.
         if (context.Request.Path.Equals("/api/v1/payments/webhook", StringComparison.OrdinalIgnoreCase)
             || context.Request.Path.Equals("/api/v1/health", StringComparison.OrdinalIgnoreCase)) return true;
+        // Only API calls consume the quota; static files (product and category images) must not.
+        if (!context.Request.Path.StartsWithSegments("/api")) return true;
+        // Behind a proxy (shared hosting) RemoteIpAddress is the proxy address for every visitor,
+        // so prefer the right-most X-Forwarded-For entry, the one the nearest proxy appended.
         string ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        string? forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(forwardedFor))
+        {
+            string? clientIp = forwardedFor.Split(',').LastOrDefault(part => !string.IsNullOrWhiteSpace(part))?.Trim();
+            if (!string.IsNullOrEmpty(clientIp)) ip = clientIp;
+        }
         string cacheKey = $"RateLimit: {ip}";
         DateTime dateNow = DateTime.Now;
 

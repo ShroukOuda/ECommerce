@@ -87,14 +87,14 @@ public partial class PaymentServiceTests
     }
 
     [Fact]
-    public async Task GetPaymentByIdAsync_WhenAccessingAnotherUsersPayment_ShouldThrowUnauthorizedAccessException()
+    public async Task GetPaymentByIdAsync_WhenAccessingAnotherUsersPayment_ShouldThrowForbiddenAccessException()
     {
         var payment = new Payment { Id = TestGuid.FromInt(1), UserId = "other-user" };
         _paymentRepositoryMock.Setup(r => r.GetByIdAsync(payment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(payment);
 
         var act = () => _paymentService.GetPaymentByIdAsync(payment.Id, "user-123", false);
 
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
 
     [Fact]

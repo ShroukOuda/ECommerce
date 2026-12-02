@@ -9,8 +9,7 @@ User order management endpoints.
 | `GET` | `/api/v1/orders` | Get the current user's orders |
 | `GET` | `/api/v1/orders/{id}` | Get an order by ID |
 | `POST` | `/api/v1/orders` | Create an order |
-| `PUT` | `/api/v1/orders/{id}` | Update an order status |
-| `DELETE` | `/api/v1/orders/{id}` | Delete an order |
+| `DELETE` | `/api/v1/orders/{id}` | Cancel an order (204, no body). There is no customer `PUT /api/v1/orders/{id}`; admins change status with `PUT /api/v1/admin/orders/{id}/status`. |
 
 ## Order, payment and shipment states
 

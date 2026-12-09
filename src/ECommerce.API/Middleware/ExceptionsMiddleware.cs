@@ -34,6 +34,7 @@ public class ExceptionsMiddleware
             {
                 context.Response.StatusCode = (int)HttpStatusCode.TooManyRequests;
                 context.Response.ContentType = "application/json";
+                context.Response.Headers["Retry-After"] = ((int)Math.Ceiling(_rateLimitWindow.TotalSeconds)).ToString();
                 
                 ApiExceptions response = new ApiExceptions((int)HttpStatusCode.TooManyRequests, "Too many request, please try again later");
                 string json = JsonSerializer.Serialize(response);
@@ -63,6 +64,12 @@ public class ExceptionsMiddleware
             ApiExceptions response = _environment.IsDevelopment() ?
                 new ApiExceptions(statusCode, e.Message, e.StackTrace)
                 : new ApiExceptions(statusCode, statusCode >= 500 ? "An unexpected error occurred." : e.Message);
+            if (e is ValidationException validation)
+            {
+                response.Errors = validation.Errors
+                    .GroupBy(f => f.PropertyName ?? "")
+                    .ToDictionary(g => g.Key, g => g.Select(f => f.ErrorMessage).Distinct().ToArray());
+            }
             string json = JsonSerializer.Serialize(response);
             await context.Response.WriteAsync(json);
         }
@@ -78,7 +85,8 @@ public class ExceptionsMiddleware
             ValidationException => (int)HttpStatusCode.BadRequest,
             BadRequestException => (int)HttpStatusCode.BadRequest,
             NotFoundException => (int)HttpStatusCode.NotFound,
-            UnauthorizedAccessException => (int)HttpStatusCode.Forbidden,
+            UnauthorizedAccessException => (int)HttpStatusCode.Unauthorized,
+            ForbiddenAccessException => (int)HttpStatusCode.Forbidden,
             KeyNotFoundException => (int)HttpStatusCode.NotFound,
             _ => (int)HttpStatusCode.InternalServerError
         };

@@ -152,7 +152,7 @@ public class PaymentService : IPaymentService
 
         if (!isAdmin && !string.Equals(payment.UserId, userId, StringComparison.Ordinal))
         {
-            throw new UnauthorizedAccessException("You are not allowed to access this payment record.");
+            throw new ForbiddenAccessException("You are not allowed to access this payment record.");
         }
 
         return _mapper.Map<GetPaymentDTO>(payment);

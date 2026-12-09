@@ -75,6 +75,24 @@ public class GuestCartSecurityTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Claim_WhenAccountAlreadyHasActiveCartWithItems_Returns409AndKeepsGuestCart()
+    {
+        var (_, id, token) = await GuestSession();
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var owned = new Cart { Id = Guid.NewGuid(), UserId = "user-123", GuestToken = "", ExpiresAt = DateTime.UtcNow.AddDays(1), Status = ECommerce.Domain.Enums.Cart.CartStatus.Active };
+        db.Carts.Add(owned);
+        db.CartItems.Add(new CartItem { Id = Guid.NewGuid(), CartId = owned.Id, Quantity = 1, Price = 5m });
+        db.CartItems.Add(new CartItem { Id = Guid.NewGuid(), CartId = Guid.Parse(id), Quantity = 1, Price = 7m });
+        await db.SaveChangesAsync();
+        var signedIn = _factory.CreateClient();
+        signedIn.DefaultRequestHeaders.Add("X-Cart-Token", token);
+        (await signedIn.PostAsync($"/api/v1/cart/{id}/claim", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var stored = await db.Carts.AsNoTracking().SingleAsync(c => c.Id == Guid.Parse(id));
+        stored.UserId.Should().BeNull();
+    }
+
+    [Fact]
     public async Task ExpiredGuestCapability_CannotReadOrClaim()
     {
         var (client, id, token) = await GuestSession();

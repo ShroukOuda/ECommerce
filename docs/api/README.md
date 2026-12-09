@@ -103,8 +103,10 @@ Manage shopping cart (works for both guest and authenticated users).
 Place orders, track shipments, view order history.
 - `GET /api/v1/orders` - List user orders
 - `POST /api/v1/orders` - Create order
-- `PUT /api/v1/orders/{id}` - Update order status
-- `DELETE /api/v1/orders/{id}` - Delete order
+- `GET /api/v1/orders/{id}` - Get an order
+- `DELETE /api/v1/orders/{id}` - Cancel an order (204)
+
+Customers cannot update an order status. Admins use `PUT /api/v1/admin/orders/{id}/status`.
 
 #### [Reviews](REVIEWS.md)
 Write and manage product reviews.
@@ -211,7 +213,7 @@ See [AUTHENTICATION.md](AUTHENTICATION.md) for complete authentication guide.
 
 ## Rate limiting
 
-Default middleware quota is eight requests per thirty seconds per IP, configurable with RateLimiting:MaxRequests. It is not role-based and does not emit the previously documented X-RateLimit headers. Signed Stripe webhook delivery and liveness bypass the shared-IP UI quota. This is basic local protection, not distributed abuse prevention.
+Default middleware quota is 100 requests per thirty seconds per IP, configurable with RateLimiting:MaxRequests. It is not role-based and does not emit the previously documented X-RateLimit headers. Signed Stripe webhook delivery and liveness bypass the shared-IP UI quota. This is basic local protection, not distributed abuse prevention.
 
 ---
 
@@ -222,13 +224,13 @@ Default middleware quota is eight requests per thirty seconds per IP, configurab
 | `200` | OK | Successful GET, PUT, DELETE |
 | `201` | Created | Successful POST |
 | `204` | No Content | Successful DELETE with no body |
-| `400` | Bad Request | Validation error |
-| `401` | Unauthorized | Missing or invalid token |
-| `403` | Forbidden | Insufficient permissions |
+| `400` | Bad Request | Validation error. The error body carries an `Errors` object (field name to messages) for validation failures |
+| `401` | Unauthorized | Missing or invalid token, or a sign-in is required (for example a guest calling `GET /cart` without `cartId`) |
+| `403` | Forbidden | Signed in but not allowed (role or ownership) |
 | `404` | Not Found | Resource not found |
 | `409` | Conflict | Duplicate resource |
 | `409` | Conflict | Processing/reconciliation conflict |
-| `429` | Too Many Requests | Rate limit exceeded |
+| `429` | Too Many Requests | Rate limit exceeded. Includes a `Retry-After` header in seconds |
 | `500` | Internal Server Error | Server error |
 
 

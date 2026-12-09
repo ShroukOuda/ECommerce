@@ -297,7 +297,7 @@ public class CouponService : ICouponService
         decimal subtotal)
     {
         if (cart.UserId != userId)
-            throw new UnauthorizedAccessException(
+            throw new ForbiddenAccessException(
                 "You cannot use this cart.");
 
         if (!cart.CartItems.Any())

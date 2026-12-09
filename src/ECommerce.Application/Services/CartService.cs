@@ -190,6 +190,11 @@ public class CartService : ICartService
     {
         if (string.IsNullOrWhiteSpace(userId)) throw new UnauthorizedAccessException("Sign in before claiming a cart.");
         var cart = await GetAccessibleCartAsync(cartId, null, guestToken);
+        // The backend does not merge carts: refuse when the user already has an active cart with items.
+        var existing = await _unitOfWork.GetRepository<Cart, Guid>()
+            .GetAllAsync(new CartByUserSpecification(userId, CartStatus.Active));
+        if (existing.Any(c => c.Id != cart.Id && c.ExpiresAt > DateTime.UtcNow && c.CartItems.Any()))
+            throw new ConflictException("You already have an active cart with items. Clear it or checkout before claiming a guest cart.");
         cart.UserId = userId;
         cart.GuestToken = "";
         _unitOfWork.GetRepository<Cart, Guid>().Update(cart);

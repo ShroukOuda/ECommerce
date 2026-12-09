@@ -12,9 +12,9 @@ public class UrlBuilder : IUrlBuilder
         => _appSettings = appSettings.Value;
  
     public string EmailConfirmation(string email, string rawToken) =>
-        Build("/api/Authentication/confirm-email",
+        BuildFrontend("/user/verify-email",
             ("email", email),
-            ("token", rawToken));   
+            ("token", rawToken));
  
     public string PasswordReset(string email, string rawToken) =>
         Build("/api/Authentication/reset-password",
@@ -31,9 +31,20 @@ public class UrlBuilder : IUrlBuilder
         Build("/products");
  
  
-    private string Build(string path, params (string key, string value)[] query)
+    private string BuildFrontend(string path, params (string key, string value)[] query)
     {
-        var baseUrl = _appSettings.AppBaseUrl.TrimEnd('/');
+        var frontend = string.IsNullOrWhiteSpace(_appSettings.FrontendBaseUrl)
+            ? _appSettings.AppBaseUrl
+            : _appSettings.FrontendBaseUrl;
+        return Compose(frontend, path, query);
+    }
+
+    private string Build(string path, params (string key, string value)[] query)
+        => Compose(_appSettings.AppBaseUrl, path, query);
+
+    private static string Compose(string rawBase, string path, (string key, string value)[] query)
+    {
+        var baseUrl = rawBase.TrimEnd('/');
         if (query.Length == 0) return $"{baseUrl}{path}";
  
         var qs = string.Join("&",
